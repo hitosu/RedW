@@ -36,6 +36,16 @@ void CookieExporter::reload()
     updateSignedIn();
 }
 
+void CookieExporter::seed(const QList<QNetworkCookie>& cookies) // RedW-port
+{
+    for (const QNetworkCookie& c : cookies) {
+        if (services::isYouTubeSessionCookie(c)) {
+            m_cookies.insert(keyOf(c), c);
+        }
+    }
+    updateSignedIn();
+}
+
 void CookieExporter::handleAdded(const QNetworkCookie& cookie)
 {
     if (!services::isYouTubeSessionCookie(cookie)) {

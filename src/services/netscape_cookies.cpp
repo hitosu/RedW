@@ -3,6 +3,8 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QStandardPaths>
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -21,8 +23,10 @@ bool isYouTubeSessionCookie(const QNetworkCookie& cookie)
     if (domain.startsWith(u'.')) {
         domain.remove(0, 1);
     }
-    for (const auto& suffix :
-         {u"youtube.com"_s, u"google.com"_s, u"googlevideo.com"_s, u"youtube-nocookie.com"_s}) {
+    // RedW-port: YouTube's own domains only. Google mirrors the session cookies yt-dlp needs
+    // (SID, SAPISID, __Secure-*PSID…) onto .youtube.com; the google.com set would hand the
+    // download engine a session for the whole Google account (Gmail, Drive…).
+    for (const auto& suffix : {u"youtube.com"_s, u"youtube-nocookie.com"_s}) {
         if (domain == suffix || domain.endsWith(u'.' + suffix)) {
             return true;
         }
@@ -53,7 +57,26 @@ std::unique_ptr<QTemporaryFile> writeCookiesTempFile(const QList<QNetworkCookie>
     if (cookies.isEmpty()) {
         return nullptr;
     }
-    auto file = std::make_unique<QTemporaryFile>(QDir::temp().filePath(u"red-cookies-XXXXXX.txt"_s));
+    // RedW-port: kept beside the profile that already holds these cookies (in portable mode
+    // inside data\, so nothing is left on a host PC's %TEMP%), and files a crash left behind
+    // are removed on the first export of each run.
+    const QString dir = redw::writableLocation(QStandardPaths::CacheLocation) + u"/cookies"_s;
+    QDir().mkpath(dir);
+    static bool swept = false;
+    if (!swept) {
+        swept = true;
+        for (const QFileInfo& stale :
+             QDir(dir).entryInfoList({u"red-cookies-*.txt"_s}, QDir::Files | QDir::Hidden)) {
+            QFile::remove(stale.absoluteFilePath());
+        }
+        const QDateTime dayAgo = QDateTime::currentDateTimeUtc().addDays(-1);
+        for (const QFileInfo& stale : QDir::temp().entryInfoList({u"red-cookies-*.txt"_s}, QDir::Files)) {
+            if (stale.lastModified(QTimeZone::UTC) < dayAgo) { // older RedW builds wrote here
+                QFile::remove(stale.absoluteFilePath());
+            }
+        }
+    }
+    auto file = std::make_unique<QTemporaryFile>(QDir(dir).filePath(u"red-cookies-XXXXXX.txt"_s));
     if (!file->open()) {
         return nullptr;
     }

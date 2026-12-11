@@ -19,3 +19,6 @@ First Windows release.
 - Fix: signed-in downloads could not read the YouTube cookies on Windows.
 - Security: only web and mail links are handed to Windows (no other link types), and
   JavaScript runtime downloads are checked against their SHA-256 checksum.
+- Security: the YouTube sign-in is stored encrypted for the current Windows user, and
+  downloads receive only YouTube's cookies; temporary cookie files no longer go to the
+  system temp folder.

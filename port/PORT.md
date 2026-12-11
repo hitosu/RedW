@@ -112,6 +112,23 @@ from upstream's PNGs by `port/windows/make-ico.py` and embedded via `port/window
 The source is mirrored to `C:\dev\RedW\src` (MSVC cannot use `\\wsl.localhost` paths);
 edit in WSL, never in the mirror. CI: `.github/workflows/redw-windows.yml`.
 
+## Encrypted cookie store
+
+Qt WebEngine on Windows stores cookie values in plain text (Chromium's os_crypt is not
+used), so the profile's `Cookies` file was a copy of the Google session. On Windows the
+profile now runs with `NoPersistentCookies` and `port/src/redw/secure_cookies.*` keeps the
+cookies in `<profile>\Cookies.redw`, encrypted with DPAPI for the current Windows user
+(entropy `RedW browser cookie store v1`): mirrored through `cookieAdded`/`cookieRemoved`,
+written 1.5 s after a change and on quit, restored with `setCookie()` before the first page
+loads (the store queues them). Host-only cookies (`__Host-*`) are restored without a domain,
+from their host's origin. An old plain `Cookies` database is imported once and deleted.
+`CookieExporter::seed()` hands the restored cookies to the download path and the theme
+cookie logic, which read them synchronously at start-up. The file does not open for another
+Windows user or on another PC (that copy starts signed out); "Sign out and clear session"
+deletes it with the rest of the profile. Tests: `tst_secure_cookies` (format, DPAPI,
+tampering), `tst_secure_cookie_store` (GUI: a real cookie store, restart, `__Host-` cookie).
+Debug: `QT_LOGGING_RULES=redw.cookies.debug=true` logs counts and cookie keys (never values).
+
 ## Updating components
 
 The overflow menu's **Update components…** (Windows only) updates the tools in

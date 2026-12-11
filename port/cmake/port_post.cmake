@@ -64,6 +64,15 @@ target_sources(red_ui PRIVATE
     "${REDW_PORT_DIR}/src/redw/update_components_dialog.h"
     "${REDW_PORT_DIR}/src/redw/update_components_dialog.cpp")
 
+# --- Encrypted cookie store (port/src/redw/secure_cookies.h) --------------------
+# src/web/web_profile.cpp switches the profile to it with two marked lines.
+target_sources(red_web PRIVATE
+    "${REDW_PORT_DIR}/src/redw/secure_cookies.h"
+    "${REDW_PORT_DIR}/src/redw/secure_cookies.cpp")
+if(WIN32)
+    target_link_libraries(red_web PRIVATE crypt32)
+endif()
+
 # The port's own unit tests. tests/ is added after this file, so the test is
 # defined at the end of the top-level directory, with red_add_test (tests/CMakeLists.txt).
 function(redw_add_port_tests)
@@ -71,6 +80,9 @@ function(redw_add_port_tests)
         find_package(Qt6 REQUIRED COMPONENTS Test) # imported targets are per directory
         red_add_test(tst_component_updater "${REDW_PORT_DIR}/tests/tst_component_updater.cpp" red_services)
         set_tests_properties(tst_component_updater PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        red_add_test(tst_secure_cookies "${REDW_PORT_DIR}/tests/tst_secure_cookies.cpp" red_web)
+        set_tests_properties(tst_secure_cookies PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        red_add_test(tst_secure_cookie_store "${REDW_PORT_DIR}/tests/tst_secure_cookie_store.cpp" red_web GUI)
     endif()
 endfunction()
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL redw_add_port_tests)

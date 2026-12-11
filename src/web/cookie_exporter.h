@@ -38,6 +38,9 @@ public:
     /// lazily, and QWebEngineCookieStore::loadAllCookies() is broken in Qt
     /// 6.11); live changes seen through the store stay on top.
     void reload();
+    /// RedW-port: cookies restored from the encrypted store (port/src/redw/secure_cookies.h),
+    /// known before the store reports them back through cookieAdded.
+    void seed(const QList<QNetworkCookie>& cookies);
     [[nodiscard]] int count() const { return static_cast<int>(sessionCookies().size()); }
 
 Q_SIGNALS:

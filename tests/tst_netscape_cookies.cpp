@@ -66,7 +66,13 @@ private Q_SLOTS:
         QNetworkCookie other("a", "b");
         other.setDomain(u"example.com"_s);
         QVERIFY(isYouTubeSessionCookie(yt));
-        QVERIFY(isYouTubeSessionCookie(g));
+        QVERIFY(!isYouTubeSessionCookie(g)); // RedW-port: YouTube's domains only, not Google's
+        QNetworkCookie gv("x", "y");
+        gv.setDomain(u".googlevideo.com"_s);
+        QVERIFY(!isYouTubeSessionCookie(gv));
+        QNetworkCookie nc("x", "y");
+        nc.setDomain(u"www.youtube-nocookie.com"_s);
+        QVERIFY(isYouTubeSessionCookie(nc));
         QVERIFY(!isYouTubeSessionCookie(other));
     }
 

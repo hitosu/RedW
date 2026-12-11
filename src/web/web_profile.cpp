@@ -9,6 +9,8 @@
 #include "web/script_bundle.h"
 #include "web/user_agent.h"
 
+#include "redw/secure_cookies.h" // RedW-port
+
 #include <QDateTime>
 #include <QDir>
 #include <QNetworkCookie>
@@ -71,6 +73,7 @@ WebProfile::WebProfile(core::Settings& settings, const QString& appVersion, QObj
     // persisted cookie, and before configureStorage() that store is empty
     // (the sign-in would never reach yt-dlp, ADR-006).
     m_cookies = std::make_unique<CookieExporter>(cookieStore(), persistentStoragePath() + u"/Cookies"_s);
+    redw::installSecureCookies(*this, *m_cookies); // RedW-port: encrypted cookie store (Windows)
     // Reconcile YouTube's PREF with our theme now: the exporter has read the
     // persisted cookies, so the other PREF flags are known and kept, and the
     // cookieChanged hook below only fires when YouTube rewrites the cookie
@@ -132,7 +135,7 @@ void WebProfile::configureStorage()
 
     setPersistentStoragePath(storage);
     setCachePath(cache);
-    setPersistentCookiesPolicy(QWebEngineProfile::ForcePersistentCookies);
+    setPersistentCookiesPolicy(redw::cookiesPolicy(QWebEngineProfile::ForcePersistentCookies)); // RedW-port
     setHttpCacheType(QWebEngineProfile::DiskHttpCache);
     setHttpCacheMaximumSize(512 * 1024 * 1024); // video sites churn the cache; cap it
     setPersistentPermissionsPolicy(QWebEngineProfile::PersistentPermissionsPolicy::StoreOnDisk);

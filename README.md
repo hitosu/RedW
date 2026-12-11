@@ -100,6 +100,10 @@ YouTube and Google, it talks to:
 | Return YouTube Dislike (`returnyoutubedislikeapi.com`) | dislike counts | each video; sends the video ID | Settings → Blocking → *Show dislike counts* |
 | GitHub | download tool updates | at most daily, and when you use *Update components…* | Settings → Downloads → *Keep the download engine up to date automatically* |
 
+Your YouTube sign-in is stored encrypted for your Windows user: a copy of the `data` folder
+opens signed out for anyone else, or on another PC. Downloads that use your sign-in receive
+only YouTube's cookies, not your whole Google account's.
+
 ## Building on Windows
 
 You need:
