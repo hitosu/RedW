@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 RedW contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Windows-specific wiring, included by port_post.cmake. Upstream builds the
+# no-op *_generic.cpp backends on every non-Linux OS; as each Windows backend
+# lands in port/platform/windows/, add it to REDW_WIN_BACKENDS below and it
+# replaces the generic stub of the same name.
+#
+#   backend name        upstream stub dropped              port source
+#   screen_inhibitor    screen_inhibitor_generic.cpp       screen_inhibitor_win.cpp
+#   ...
+
+set(REDW_WIN_BACKENDS
+    # (none yet: the minimal port runs on the generic stubs)
+)
+
+foreach(_backend IN LISTS REDW_WIN_BACKENDS)
+    redw_drop_sources(red_platform "(^|/)${_backend}_generic\\.cpp$")
+    target_sources(red_platform PRIVATE
+        "${REDW_PORT_DIR}/platform/windows/${_backend}_win.cpp")
+endforeach()

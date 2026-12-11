@@ -7,7 +7,7 @@
 # Nothing links to `ui` except the executable (via `app`).
 
 add_subdirectory(core)
-add_subdirectory(modules/AccountAndLicense)
+# add_subdirectory(modules/AccountAndLicense)  # RedW-port: module not in the fork, see port/PORT.md
 add_subdirectory(modules/KtechpitApps)
 add_subdirectory(services)
 add_subdirectory(platform)

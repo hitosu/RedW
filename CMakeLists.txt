@@ -76,7 +76,9 @@ endif()
 # ---------------------------------------------------------------------------
 # Sources
 # ---------------------------------------------------------------------------
+include(port/cmake/port_pre.cmake)   # RedW-port: see port/PORT.md
 add_subdirectory(src)
+include(port/cmake/port_post.cmake)  # RedW-port: see port/PORT.md
 
 # ---------------------------------------------------------------------------
 # Desktop integration (Linux): .desktop, AppStream metainfo, hicolor icons.

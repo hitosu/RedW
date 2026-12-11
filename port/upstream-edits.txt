@@ -1,0 +1,8 @@
+# Upstream files the port edits in place (everything else lives under port/).
+# port/scripts/check.sh compares this list with the real diff against upstream.
+# Every file listed must carry a "RedW-port" marker comment at each edit.
+# Keep each edit as small as possible: one line is ideal.
+CMakeLists.txt
+src/CMakeLists.txt
+tests/CMakeLists.txt
+CLAUDE.md
