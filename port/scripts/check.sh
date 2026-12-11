@@ -14,6 +14,11 @@ cd "$(redw_root)"
 fail=0
 err() { echo "FAIL: $*"; fail=1; }
 
+# 0: an unfinished merge is never "ok".
+if unmerged=$(git diff --name-only --diff-filter=U) && [[ -n "$unmerged" ]]; then
+    err "unresolved merge conflicts:"; echo "$unmerged"
+fi
+
 # 1
 while IFS= read -r path; do
     if [[ -e "$path" ]] || [[ -n "$(git ls-files -- "$path")" ]]; then
