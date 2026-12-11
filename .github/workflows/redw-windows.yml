@@ -4,7 +4,8 @@
 # RedW port (port/PORT.md): Windows build, tests and the portable package on every push
 # and pull request. On master, when the version (upstream project(VERSION) in
 # CMakeLists.txt + "-" + port/VERSION) has no release yet, it also tags
-# redw-v<version> and publishes a GitHub Release with the portable zip.
+# redw-v<version> and publishes a GitHub Release with the installers and portable zips
+# (full and minimal).
 # Port-owned workflows are named redw-*; tags are redw-v* so upstream's v* tag
 # workflows never fire.
 name: RedW Windows
@@ -85,6 +86,7 @@ jobs:
         shell: cmd
         env:
           REDW_QT: C:\Qt\${{ env.QT_VERSION }}\msvc2022_64
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           call port\windows\build.cmd installer || exit /b 1
           rem build.cmd writes next to the checkout; artifacts must come from inside it.
@@ -131,5 +133,11 @@ jobs:
             echo
             echo "Both are self-contained: settings, sign-in and the bundled download tools live in"
             echo "\`data\` next to \`red.exe\`, and nothing else needs installing."
+            echo
+            echo "**Minimal** (\`RedW-$VERSION-minimal-setup-x64.exe\`, \`RedW-$VERSION-minimal-portable-x64.zip\`):"
+            echo "the same app, about half the size, without the download tools. On first launch it uses"
+            echo "the ones already installed on the computer and downloads the rest. Also the quickest way"
+            echo "to update: install it over an existing RedW, or unzip it over a portable copy; your"
+            echo "\`data\` folder (settings, sign-in, download tools) is kept."
           } > notes.md
           gh release create "$TAG" RedW-*-setup-x64.exe RedW-*-portable-x64.zip --target "$GITHUB_SHA" --title "RedW $VERSION" --notes-file notes.md

@@ -32,6 +32,12 @@ YouTube sign-in and the download tools are kept in the `data` folder next to `re
 Downloads go to `Downloads\Red` (changeable in Settings). **More → Update components…** keeps the
 download tools current.
 
+Each also comes as a **minimal** version (`RedW-<version>-minimal-setup-x64.exe`,
+`RedW-<version>-minimal-portable-x64.zip`), about half the size, without the download
+tools. On first launch it uses the ones already installed on the computer and downloads the
+rest. It is also the quickest way to update: install it over an existing RedW, or unzip it over
+a portable copy; the `data` folder (settings, sign-in, download tools) is kept.
+
 ## Status
 
 Work in progress. Browsing, TV and Music modes and downloads work. Desktop integration still

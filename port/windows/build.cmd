@@ -6,7 +6,9 @@ rem Native Windows build of RedW. From WSL use port/windows/build.sh instead.
 rem   build.cmd [configure^|build^|test^|test-gui^|deploy^|portable^|installer^|run^|all^|clean]   (default: build)
 rem   installer: also <root>\RedW-<version>-setup-x64.exe (Inno Setup 6, per-user install).
 rem   portable: <root>\RedW-<version>-portable-x64.zip, self-contained (VC runtime, ffmpeg,
-rem   yt-dlp, QuickJS; settings and data in a data\ folder next to red.exe).
+rem   yt-dlp, QuickJS; settings and data in a data\ folder next to red.exe), and
+rem   <root>\RedW-<version>-minimal-portable-x64.zip: the same without the download tools, which
+rem   the app takes from the system or fetches on first launch. installer: both flavours.
 rem Expects this file at <root>\src\port\windows\; uses <root>\build and <root>\deploy.
 rem Needs: Visual Studio 2022 (Build Tools) with the C++ workload, Qt 6.11+ msvc2022_64
 rem with Qt WebEngine, under C:\dev\Qt (or C:\Qt). REDW_QT overrides the Qt kit directory.
@@ -79,6 +81,8 @@ if not exist "%DEPLOY%" mkdir "%DEPLOY%"
 copy /y "%BUILD%\red.exe" "%DEPLOY%\" >nul || exit /b 1
 if exist "%BUILD%\red.pdb" copy /y "%BUILD%\red.pdb" "%DEPLOY%\" >nul
 windeployqt --release --no-compiler-runtime "%DEPLOY%\red.exe" || exit /b 1
+rem Web inspector resources: Red never opens DevTools.
+if exist "%DEPLOY%\resources\qtwebengine_devtools_resources.pak" del "%DEPLOY%\resources\qtwebengine_devtools_resources.pak"
 echo deployed to %DEPLOY%
 exit /b 0
 
@@ -105,6 +109,17 @@ echo This file makes RedW portable: settings and data live in the data folder ne
 if exist "%ZIP%" del "%ZIP%"
 "%SystemRoot%\System32\tar.exe" -a -c -f "%ZIP%" -C "%ROOT%\portable" RedW || exit /b 1
 echo portable package: %ZIP%
+rem Minimal package: no data\ folder (so no download tools); unzipped over an existing copy it
+rem updates the app and leaves the user's data and tools alone.
+set "MSTAGE=%ROOT%\portable-minimal\RedW"
+set "MZIP=%ROOT%\RedW-%VERSION%-minimal-portable-x64.zip"
+if exist "%ROOT%\portable-minimal" rmdir /s /q "%ROOT%\portable-minimal"
+xcopy /e /i /q /y "%STAGE%" "%MSTAGE%" >nul || exit /b 1
+rmdir /s /q "%MSTAGE%\data" || exit /b 1
+for %%F in ("%ROOT%\deps\licenses\*") do if exist "%MSTAGE%\licenses\%%~nxF" del "%MSTAGE%\licenses\%%~nxF"
+if exist "%MZIP%" del "%MZIP%"
+"%SystemRoot%\System32\tar.exe" -a -c -f "%MZIP%" -C "%ROOT%\portable-minimal" RedW || exit /b 1
+echo minimal portable package: %MZIP%
 exit /b 0
 
 :installer
@@ -119,4 +134,6 @@ if not defined REDW_ISCC (
 )
 "%REDW_ISCC%" /Q "/DAppVersion=%VERSION%" "/DSourceDir=%STAGE%" "/DOutputDir=%ROOT%" "%SRC%\port\windows\installer.iss" || exit /b 1
 echo installer: %ROOT%\RedW-%VERSION%-setup-x64.exe
+"%REDW_ISCC%" /Q "/DAppVersion=%VERSION%" "/DSourceDir=%MSTAGE%" "/DOutputDir=%ROOT%" "/DFlavor=-minimal" "%SRC%\port\windows\installer.iss" || exit /b 1
+echo installer: %ROOT%\RedW-%VERSION%-minimal-setup-x64.exe
 exit /b 0

@@ -70,8 +70,13 @@ def ytdlp(engine, lic):
 def quickjs(engine, lic):
     # The releases API gives the tag and each asset's SHA-256 digest (the app's
     # "Update components" does the same, port/src/redw/component_updater.cpp).
+    headers = {**UA, "Accept": "application/vnd.github+json"}
+    # Unauthenticated API calls are limited to 60 an hour per IP (shared CI runners hit it);
+    # CI passes its GITHUB_TOKEN.
+    if os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
     req = urllib.request.Request("https://api.github.com/repos/quickjs-ng/quickjs/releases/latest",
-                                 headers={**UA, "Accept": "application/vnd.github+json"})
+                                 headers=headers)
     with urllib.request.urlopen(req, timeout=600) as r:
         release = json.load(r)
     tag = release["tag_name"]

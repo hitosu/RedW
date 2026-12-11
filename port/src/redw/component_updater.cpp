@@ -340,6 +340,11 @@ ComponentUpdater::Info ComponentUpdater::ytdlpInfo() const
         i.phase = Phase::UpdateAvailable;
     } else if (m_ytdlpChecked && !s.latestVersion.isEmpty()) {
         i.phase = Phase::UpToDate;
+    } else if (m_ytdlpChecked && s.checkError.isEmpty() && !s.ytdlpVersion.isEmpty()) {
+        // Installed just now (first run): the install fetched the latest release, and
+        // EngineManager does not look the tag up again.
+        i.phase = Phase::UpToDate;
+        i.latest = s.ytdlpVersion;
     }
     return i;
 }

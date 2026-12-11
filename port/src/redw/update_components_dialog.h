@@ -31,6 +31,10 @@ public:
                            QWidget* parent = nullptr);
     ~UpdateComponentsDialog() override = default;
 
+    /// First-run mode: once the check is done, installs whatever is missing without waiting
+    /// for the Update button (the minimal package ships without the download tools).
+    void startSetup();
+
 protected:
     void showEvent(QShowEvent* event) override;
 
@@ -54,6 +58,8 @@ private:
     ComponentUpdater* m_updater;
     red::core::ThemeService& m_theme;
     QList<Row> m_rows;
+    QLabel* m_heading = nullptr;
+    QLabel* m_intro = nullptr;
     QPushButton* m_installFfmpeg = nullptr;
     QLabel* m_summary = nullptr;
     QPushButton* m_check = nullptr;
@@ -61,11 +67,18 @@ private:
     QString m_result;
     bool m_resultIsError = false;
     bool m_checkedOnShow = false;
+    bool m_setup = false;
+    bool m_setupStarted = false;
 };
 
 /// Adds "Update components…" to the main window's overflow menu (Windows only). The action
 /// opens UpdateComponentsDialog for \a engine. REDW_DEBUG_OPEN=update-components opens it
 /// once the window is up (screenshots; the port's twin of upstream's RED_DEBUG_OPEN).
+/// When a download tool is missing and not found on the system (the minimal package, or a
+/// deleted engine folder), it also opens the dialog in first-run mode shortly after start.
+/// A download tool is neither installed nor found on the system.
+[[nodiscard]] bool componentsMissing(const red::services::EngineManager& engine);
+
 void addUpdateComponentsAction(QMenu* menu, red::services::EngineManager& engine,
                                red::core::ThemeService& theme, QWidget* window);
 

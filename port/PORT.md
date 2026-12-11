@@ -106,7 +106,19 @@ makes `RedW-<ver>-setup-x64.exe` from the same staging folder (`port/windows/ins
 Inno Setup 6, found via `REDW_ISCC`, PATH, Program Files or `C:\dev\InnoSetup6`). The
 installer is per-user (`%LOCALAPPDATA%\Programs\RedW`, `PrivilegesRequired=lowest`) and keeps
 the portable layout (`portable.txt`, data in `data\`), since that folder is user-writable;
-its AppId GUID must never change (upgrades and uninstall key off it). `red.ico` is packed
+its AppId GUID must never change (upgrades and uninstall key off it).
+
+Both steps also make a **minimal** flavour: `RedW-<ver>-minimal-portable-x64.zip` and
+`RedW-<ver>-minimal-setup-x64.exe` (`/DFlavor=-minimal`, same AppId), staged in
+`portable-minimal\RedW` as the full package minus `data\` and the tools' licence files. With no
+`data\` it never overwrites the user's tools, so installing or unzipping it over an existing copy
+is an app-only update. On start, `redw::addUpdateComponentsAction` checks
+`redw::componentsMissing()` (no download engine, no JS runtime or no FFmpeg found, ours or the
+system's) and opens Update components in first-run mode (`startSetup()`): once the check ends it
+installs what is missing without waiting for a click; a system FFmpeg or JS runtime on PATH is
+used as is. Skipped under `QStandardPaths::isTestModeEnabled()` (tst_smoke). Packaging also
+drops `qtwebengine_devtools_resources.pak` (11 MB; Red never opens DevTools). fetch-deps.py
+sends `GITHUB_TOKEN` to the releases API when set (CI does; unauthenticated is 60 calls/hour). `red.ico` is packed
 from upstream's PNGs by `port/windows/make-ico.py` and embedded via `port/windows/red.rc`.
 
 The source is mirrored to `C:\dev\RedW\src` (MSVC cannot use `\\wsl.localhost` paths);

@@ -20,11 +20,13 @@
 #include <QMenu>
 #include <QPointer>
 #include <QPushButton>
+#include <QStandardPaths>
 #include <QStyle>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QtEnvironmentVariables>
 
+#include <algorithm>
 #include <memory>
 
 using namespace Qt::StringLiterals;
@@ -46,9 +48,22 @@ UpdateComponentsDialog::UpdateComponentsDialog(red::services::EngineManager& eng
     connect(m_updater, &ComponentUpdater::changed, this, &UpdateComponentsDialog::refresh);
     connect(m_updater, &ComponentUpdater::finished, this, [this](const QString& error) {
         m_resultIsError = !error.isEmpty();
-        m_result = m_resultIsError ? error : tr("Update finished. RedW uses the new versions from now on.");
+        m_result = m_resultIsError ? error
+                   : m_setup       ? tr("Setup finished. RedW is ready to download.")
+                                   : tr("Update finished. RedW uses the new versions from now on.");
         refresh();
     });
+    refresh();
+}
+
+void UpdateComponentsDialog::startSetup()
+{
+    m_setup = true;
+    setWindowTitle(tr("Set up downloads"));
+    m_heading->setText(tr("Set up downloads"));
+    m_intro->setText(tr("RedW needs a few tools to download videos. It uses the ones already installed on "
+                        "this computer and downloads the rest into %1.")
+                         .arg(QDir::toNativeSeparators(red::core::engineDirectory())));
     refresh();
 }
 
@@ -91,10 +106,10 @@ void UpdateComponentsDialog::setupUi()
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(24, 22, 24, 18);
     root->setSpacing(12);
-    auto* heading = new QLabel(tr("Update components"), this);
+    auto* heading = m_heading = new QLabel(tr("Update components"), this);
     heading->setProperty("redHeading", true);
     root->addWidget(heading);
-    auto* intro = new QLabel(tr("The tools RedW downloads with, kept in %1. Updates replace them in place.")
+    auto* intro = m_intro = new QLabel(tr("The tools RedW downloads with, kept in %1. Updates replace them in place.")
                                  .arg(QDir::toNativeSeparators(red::core::engineDirectory())),
                              this);
     intro->setProperty("redMuted", true);
@@ -243,6 +258,21 @@ void UpdateComponentsDialog::refresh()
     if (summary.isEmpty() && !busy) {
         summary = m_updater->hasUpdates() ? tr("Updates are available.") : QString();
     }
+    if (m_setup && !m_setupStarted && !busy) {
+        const bool checked = std::all_of(m_rows.cbegin(), m_rows.cend(), [this](const Row& row) {
+            const Phase p = m_updater->info(row.component).phase;
+            return p != Phase::Unknown && p != Phase::Checking;
+        });
+        if (checked) {
+            m_setupStarted = true;
+            if (m_updater->hasUpdates()) {
+                QTimer::singleShot(0, this, [this] {
+                    m_result.clear();
+                    m_updater->updateAll();
+                });
+            }
+        }
+    }
     m_summary->setText(summary);
     m_summary->setVisible(!summary.isEmpty());
     m_summary->setStyleSheet(error ? u"color:%1;"_s.arg(t.danger.name()) : QString());
@@ -254,6 +284,12 @@ void UpdateComponentsDialog::refresh()
     adjustSize();
 }
 
+bool componentsMissing(const red::services::EngineManager& engine)
+{
+    const red::services::EngineManager::Status& s = engine.status();
+    return s.ytdlpPath.isEmpty() || s.jsRuntime.isEmpty() || s.ffmpegMissing;
+}
+
 void addUpdateComponentsAction(QMenu* menu, red::services::EngineManager& engine,
                                red::core::ThemeService& theme, QWidget* window)
 {
@@ -261,18 +297,29 @@ void addUpdateComponentsAction(QMenu* menu, red::services::EngineManager& engine
     auto* action = new QAction(UpdateComponentsDialog::tr("Update components…"), menu);
     menu->addAction(action);
     auto dialog = std::make_shared<QPointer<UpdateComponentsDialog>>(); // shared by the copies of the lambda
-    QObject::connect(action, &QAction::triggered, window, [&engine, &theme, window, dialog] {
+    const auto open = [&engine, &theme, window, dialog](bool setup) {
         if (dialog->isNull()) {
             auto* d = new UpdateComponentsDialog(engine, theme, window);
             d->setAttribute(Qt::WA_DeleteOnClose);
             *dialog = d;
         }
+        if (setup) {
+            (*dialog)->startSetup();
+        }
         (*dialog)->show();
         (*dialog)->raise();
         (*dialog)->activateWindow();
-    });
+    };
+    QObject::connect(action, &QAction::triggered, window, [open] { open(false); });
     if (qEnvironmentVariable("REDW_DEBUG_OPEN") == u"update-components"_s) {
         QTimer::singleShot(2500, action, &QAction::trigger);
+    } else if (!QStandardPaths::isTestModeEnabled()) {
+        // First run of the minimal package: fetch the missing tools once the window is up.
+        QTimer::singleShot(1500, window, [open, &engine] {
+            if (componentsMissing(engine)) {
+                open(true);
+            }
+        });
     }
 #else
     Q_UNUSED(menu)

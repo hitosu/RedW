@@ -9,12 +9,19 @@
 ;
 ; Built by "build.cmd installer":
 ;   ISCC /DAppVersion=<ver> /DSourceDir=<portable\RedW> /DOutputDir=<root> installer.iss
+;   ISCC ... /DSourceDir=<portable-minimal\RedW> /DFlavor=-minimal installer.iss
+; The minimal flavour has no data\ (no download tools; the app fetches them on first launch).
+; Both share the AppId, so either installs over the other; installing the minimal one over an
+; existing install updates the app and keeps data\ (settings, sign-in, tools) as it is.
 
 #ifndef AppVersion
   #error AppVersion is required (/DAppVersion=...)
 #endif
 #ifndef SourceDir
   #error SourceDir is required (/DSourceDir=...)
+#endif
+#ifndef Flavor
+  #define Flavor ""
 #endif
 #ifndef OutputDir
   #define OutputDir "."
@@ -36,7 +43,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 OutputDir={#OutputDir}
-OutputBaseFilename=RedW-{#AppVersion}-setup-x64
+OutputBaseFilename=RedW-{#AppVersion}{#Flavor}-setup-x64
 SetupIconFile=red.ico
 UninstallDisplayIcon={app}\red.exe
 UninstallDisplayName=RedW
