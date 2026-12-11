@@ -14,6 +14,12 @@ set(REDW_WIN_BACKENDS
     # (none yet: the minimal port runs on the generic stubs)
 )
 
+# Qt Test reads BLACKLIST from the test binary's directory: known Windows-only
+# fixture failures (see the file for each reason).
+if(RED_BUILD_TESTS)
+    configure_file("${REDW_PORT_DIR}/tests/BLACKLIST" "${CMAKE_BINARY_DIR}/BLACKLIST" COPYONLY)
+endif()
+
 foreach(_backend IN LISTS REDW_WIN_BACKENDS)
     redw_drop_sources(red_platform "(^|/)${_backend}_generic\\.cpp$")
     target_sources(red_platform PRIVATE

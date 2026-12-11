@@ -10,10 +10,8 @@
 #include "platform/notifier_factory.h"
 #include "services/dislikes_client.h"
 #include "services/engine_manager.h"
-#include "services/licensing/license_service.h"
 #include "services/sponsorblock_client.h"
 #include "ui/about_dialog.h"
-#include "ui/account_dialog.h"
 #include "ui/actions.h"
 #include "ui/bug_report_dialog.h"
 #include "ui/diagnostics.h"
@@ -41,6 +39,7 @@
 #include "web/web_page.h"
 #include "web/web_profile.h"
 #include "web/web_view.h"
+#include "redw/update_components_dialog.h" // RedW-port: "Update components…" (port/PORT.md)
 
 #include <QAction>
 #include <QApplication>
@@ -60,7 +59,6 @@
 #include <QTimer>
 #include <QWebEngineHistory>
 
-#include "AppCatalog.h"
 #include <QWebEngineLoadingInfo>
 #include <QWebEnginePage>
 #include <QWebEnginePermission>
@@ -91,7 +89,7 @@ MainWindow::MainWindow(core::Settings& settings, core::ThemeService& theme, cons
     connectWebView();
     restoreWindowState();
     applyChrome();
-    setupOtherApps();
+    // RedW-port: no "More apps from Ktechpit" catalog, so no fetch (port/PORT.md).
 
     connect(
         qApp, &QGuiApplication::commitDataRequest, this,
@@ -122,12 +120,9 @@ void MainWindow::setupUi()
 
     m_notifier = platform::createPlatformNotifier(this).release();
     m_notifications = new core::NotificationService(m_settings, m_notifier, nullptr, this);
-    m_license = new services::LicenseService(m_settings, this);
-    connect(m_license, &services::LicenseService::upgradeRequested, this, &MainWindow::promptUpgrade);
-    connect(m_license, &services::LicenseService::downloadLimitReached, this,
-            &MainWindow::promptDownloadLimit);
+    // RedW-port: no accounts/licensing in the port (port/PORT.md): no LicenseService.
     m_downloads = new DownloadsHub(m_settings, m_theme, *m_notifications, m_webView->profile().cookies(),
-                                   *m_license, this, this);
+                                   this, this);
     m_tray = new TrayController(m_settings, *m_actions, this);
     m_media = new MediaController(m_settings, *m_webView, QApplication::desktopFileName(), this);
     m_hint = new web::FullScreenHint(this);
@@ -168,7 +163,7 @@ void MainWindow::setupUi()
     overflow->addAction(m_actions->welcome);
     overflow->addAction(m_actions->onlineGuide);
     overflow->addAction(m_actions->openLogFolder);
-    overflow->addAction(m_actions->account);
+    redw::addUpdateComponentsAction(overflow, m_downloads->engine(), m_theme, this); // RedW-port
     overflow->addAction(m_actions->about);
     overflow->addSeparator();
     overflow->addAction(m_actions->quit);
@@ -290,7 +285,6 @@ void MainWindow::connectActions()
     connect(a.openLogFolder, &QAction::triggered, this,
             [] { platform::openDirectory(QFileInfo(core::LogSink::logFilePath()).absolutePath()); });
     connect(a.about, &QAction::triggered, this, &MainWindow::showAbout);
-    connect(a.account, &QAction::triggered, this, &MainWindow::showAccount);
     connect(a.quit, &QAction::triggered, this, &MainWindow::quit);
 
     connect(m_tray, &TrayController::toggleRequested, this, &MainWindow::toggleVisibility);
@@ -377,7 +371,6 @@ void MainWindow::start(std::optional<core::AppMode> requested)
     }
     show();
     m_webView->setFocus(); // YouTube's own shortcuts (k, j, l, f, m…) need the page focused
-    m_license->start();
     // Startup notices run in sequence: the (modal) GPU notices first, then the
     // release notes once those return — and late enough to be past the 3 s
     // Wayland→xcb retry probe in main.cpp, which relaunches the process.
@@ -872,16 +865,11 @@ void MainWindow::debugOpen(const QString& what)
         showAbout();
     } else if (what == u"shortcuts"_s) {
         showShortcuts();
-    } else if (what == u"account"_s) {
-        showAccount();
     } else if (what == u"bug"_s) {
         auto* dialog =
             new BugReportDialog(m_settings, m_theme, m_webView->userAgent(), engineSummary(), this);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->show();
-    } else if (what == u"plans"_s) {
-        showAccount();
-        m_accountDialog->showPlans();
     } else if (what == u"welcome"_s) {
         showWelcome();
     } else if (what == u"whatsnew"_s) {
@@ -910,95 +898,6 @@ void MainWindow::debugOpen(const QString& what)
             menu->popup(mapToGlobal(QPoint(width() / 2, height() / 2)));
         }
     }
-}
-
-void MainWindow::showAccount()
-{
-    if (!m_accountDialog) {
-        m_accountDialog = new AccountDialog(*m_license, m_theme, this);
-        m_accountDialog->setAttribute(Qt::WA_DeleteOnClose);
-    }
-    m_accountDialog->show();
-    m_accountDialog->raise();
-    m_accountDialog->activateWindow();
-}
-
-/// A Pro feature was used without a licence: explain once, offer the plans.
-void MainWindow::promptUpgrade(const QString& feature)
-{
-    const QString title =
-        m_license->evaluationEnded() ? tr("Your evaluation has ended") : tr("Red Pro feature");
-    const QString body =
-        m_license->evaluationEnded()
-            ? tr("%1 is part of Red Pro, and your %2-day evaluation of the Pro features is over. Get Red Pro "
-                 "to keep it, and every other Pro feature.")
-                  .arg(feature)
-                  .arg(m_license->evaluationDays())
-            : tr("%1 is part of Red Pro. Get Red Pro to unlock it, and every other Pro feature.")
-                  .arg(feature);
-    if (MessageSheet::confirm(this, MessageSheet::Tone::Question, title, body, tr("View plans"),
-                              tr("Not now"))) {
-        showAccount();
-        m_accountDialog->highlightPurchase();
-        m_accountDialog->showPlans(); // the comparison on top: what is free, what Pro adds
-    }
-}
-
-/// The free tier's daily download allowance is used up (or a playlist wants
-/// more than is left): explain, offer the plans.
-void MainWindow::promptDownloadLimit(int requested, int remaining)
-{
-    const int limit = services::LicenseService::kFreeDownloadsPerDay;
-    QString title;
-    QString body;
-    if (remaining <= 0) {
-        title = tr("Today's free downloads are used up");
-        body = tr("Red downloads up to %1 videos a day for free, and today's are used. Get Red Pro for "
-                  "unlimited "
-                  "downloads, or come back tomorrow.")
-                   .arg(limit);
-    } else {
-        title = tr("Not enough free downloads left today");
-        body =
-            tr("This playlist has %1 videos, but only %2 of today's %3 free downloads are left. Pick fewer "
-               "entries, or get Red Pro for unlimited downloads.")
-                .arg(requested)
-                .arg(remaining)
-                .arg(limit);
-    }
-    if (MessageSheet::confirm(this, MessageSheet::Tone::Question, title, body, tr("View plans"),
-                              tr("Not now"))) {
-        showAccount();
-        m_accountDialog->highlightPurchase();
-        m_accountDialog->showPlans(); // the comparison on top: what is free, what Pro adds
-    }
-}
-
-void MainWindow::setupOtherApps()
-{
-    // "More apps from Ktechpit" in About (KtechpitApps module, ADR-025): the catalog fetches its
-    // list in the background about once a week; the setting hides it everywhere.
-    ktechpit::CatalogConfig config;
-    config.hostAppId = u"red"_s;
-    config.source = u"red"_s;
-    const QString package = platform::packageType();
-    if (package.startsWith(u"snap"_s)) {
-        config.package = ktechpit::Package::Snap;
-    } else if (package.startsWith(u"flatpak"_s)) {
-        config.package = ktechpit::Package::Flatpak;
-    } else if (package == u"AppImage"_s) {
-        config.package = ktechpit::Package::AppImage;
-    } else {
-#ifdef Q_OS_WIN
-        config.package = ktechpit::Package::Windows;
-#else
-        config.package = ktechpit::Package::Native;
-#endif
-    }
-    ktechpit::AppCatalog::init(config);
-    ktechpit::AppCatalog::instance()->setEnabled(m_settings.showOtherApps());
-    connect(&m_settings, &core::Settings::showOtherAppsChanged, this,
-            [](bool show) { ktechpit::AppCatalog::instance()->setEnabled(show); });
 }
 
 void MainWindow::showAbout()
@@ -1033,7 +932,7 @@ void MainWindow::confirmClearSession()
         return;
     }
     const QString marker =
-        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u"/clear-session"_s;
+        redw::writableLocation(QStandardPaths::AppDataLocation) + u"/clear-session"_s;
     QFile file(marker);
     if (!file.open(QIODevice::WriteOnly)) {
         MessageSheet::info(this, tr("Cannot clear session"), tr("Could not write %1.").arg(marker));

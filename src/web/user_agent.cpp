@@ -16,7 +16,11 @@ QString sanitizeUserAgent(const QString& defaultUserAgent)
 
 QString firefoxUserAgent()
 {
+#ifdef Q_OS_WIN // RedW-port: Firefox on Windows, matching the host (port/PORT.md)
+    return u"Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:141.0) Gecko/20100101 Firefox/141.0"_s;
+#else
     return u"Mozilla/5.0 (X11; Linux x86_64; rv:141.0) Gecko/20100101 Firefox/141.0"_s;
+#endif
 }
 
 QString tvNavigatorUserAgent(const QString& appVersion)

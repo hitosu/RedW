@@ -141,7 +141,7 @@ QString LogSink::logFilePath()
 
 QString LogSink::defaultLogFilePath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u"/logs/red.log"_s;
+    return redw::writableLocation(QStandardPaths::AppDataLocation) + u"/logs/red.log"_s;
 }
 
 QStringList LogSink::recentLines()

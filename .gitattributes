@@ -1,0 +1,3 @@
+# RedW-port: port-owned files that upstream also changes. On a merge, keep ours
+# (needs: git config merge.ours.driver true, which port/scripts/sync-upstream.sh sets).
+README.md merge=ours

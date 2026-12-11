@@ -25,10 +25,6 @@ namespace red::web {
 class CookieExporter;
 }
 
-namespace red::services {
-class LicenseService;
-}
-
 namespace red::ui {
 
 class DownloadDialog;
@@ -48,7 +44,7 @@ class DownloadsHub : public QObject
 public:
     DownloadsHub(core::Settings& settings, core::ThemeService& theme,
                  core::NotificationService& notifications, web::CookieExporter& cookies,
-                 services::LicenseService& license, QWidget* dialogParent, QObject* parent = nullptr);
+                 QWidget* dialogParent, QObject* parent = nullptr); // RedW-port: no accounts/licensing in the port (port/PORT.md)
     ~DownloadsHub() override;
 
     [[nodiscard]] DownloadsPanel* panel() { return m_panel; }
@@ -89,7 +85,6 @@ private:
     void persist();
 
     core::Settings& m_settings;
-    services::LicenseService& m_license;
     core::ThemeService& m_theme;
     core::NotificationService& m_notifications;
     web::CookieExporter& m_cookies;

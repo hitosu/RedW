@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 RedW contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+r"""Fetches the runtime tools the portable build ships, into <out>/engine and <out>/licenses:
+
+  yt-dlp.exe (+ yt-dlp.version)  github.com/yt-dlp/yt-dlp, latest release, SHA-256 checked
+  qjs.exe (+ qjs.version)        github.com/quickjs-ng/quickjs, latest release (JS runtime for yt-dlp),
+                                 SHA-256 checked (the releases API's asset digest)
+  ffmpeg.exe, ffprobe.exe + DLLs github.com/BtbN/FFmpeg-Builds, newest "nX.Y-latest-win64-gpl-shared"
+                                 release build (shared: one set of DLLs instead of two 170 MB
+                                 static exes), SHA-256 checked
+
+The layout matches what Red's EngineManager installs into <AppData>/engine, so the
+app treats the bundled copies as its own (and updates them in place).
+
+    python fetch-deps.py --out C:\dev\RedW\deps
+"""
+import argparse
+import hashlib
+import io
+import json
+import os
+import re
+import sys
+import urllib.request
+import zipfile
+
+UA = {"User-Agent": "RedW-build (+https://github.com/hitosu/RedW)"}
+
+
+def get(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=600) as r:
+        return r.read(), r.geturl()
+
+
+def sha256(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def sums_table(text):
+    out = {}
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) >= 2:
+            out[parts[-1].lstrip("*")] = parts[0].lower()
+    return out
+
+
+def write(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
+
+
+def ytdlp(engine, lic):
+    _, final = get("https://github.com/yt-dlp/yt-dlp/releases/latest")
+    tag = final.rstrip("/").rsplit("/", 1)[-1]
+    base = f"https://github.com/yt-dlp/yt-dlp/releases/download/{tag}/"
+    sums = sums_table(get(base + "SHA2-256SUMS")[0].decode())
+    exe, _ = get(base + "yt-dlp.exe")
+    if sums.get("yt-dlp.exe") != sha256(exe):
+        sys.exit("fetch-deps: yt-dlp.exe SHA-256 mismatch")
+    write(os.path.join(engine, "yt-dlp.exe"), exe)
+    write(os.path.join(engine, "yt-dlp.version"), tag.encode())
+    write(os.path.join(lic, "yt-dlp.txt"),
+          f"yt-dlp {tag}: https://github.com/yt-dlp/yt-dlp (Unlicense; bundled dependencies under their own licences, see the project)\n".encode())
+    print("yt-dlp", tag)
+
+
+def quickjs(engine, lic):
+    # The releases API gives the tag and each asset's SHA-256 digest (the app's
+    # "Update components" does the same, port/src/redw/component_updater.cpp).
+    req = urllib.request.Request("https://api.github.com/repos/quickjs-ng/quickjs/releases/latest",
+                                 headers={**UA, "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=600) as r:
+        release = json.load(r)
+    tag = release["tag_name"]
+    asset = next((a for a in release["assets"] if a["name"] == "qjs-windows-x86_64.exe"), None)
+    if asset is None:
+        sys.exit("fetch-deps: the latest QuickJS release has no qjs-windows-x86_64.exe")
+    digest = asset.get("digest") or ""
+    if not digest.startswith("sha256:"):
+        sys.exit("fetch-deps: the QuickJS release publishes no SHA-256 for qjs-windows-x86_64.exe")
+    exe, _ = get(asset["browser_download_url"])
+    if digest[len("sha256:"):].lower() != sha256(exe):
+        sys.exit("fetch-deps: qjs-windows-x86_64.exe SHA-256 mismatch")
+    write(os.path.join(engine, "qjs.exe"), exe)
+    write(os.path.join(engine, "qjs.version"), tag.encode())
+    write(os.path.join(lic, "quickjs-ng.txt"),
+          f"QuickJS-ng {tag}: https://github.com/quickjs-ng/quickjs (MIT)\n".encode())
+    print("quickjs", tag)
+
+
+def ffmpeg(engine, lic):
+    base = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/"
+    sums = sums_table(get(base + "checksums.sha256")[0].decode())
+    pat = re.compile(r"^ffmpeg-n(\d+)\.(\d+)-latest-win64-gpl-shared-\1\.\2\.zip$")
+    candidates = sorted(((int(m[1]), int(m[2]), n) for n in sums if (m := pat.match(n))), reverse=True)
+    if not candidates:
+        sys.exit("fetch-deps: no ffmpeg release build in BtbN's latest release")
+    name = candidates[0][2]
+    data, _ = get(base + name)
+    if sums[name] != sha256(data):
+        sys.exit(f"fetch-deps: {name} SHA-256 mismatch")
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for member in z.namelist():
+            leaf = member.rsplit("/", 1)[-1]
+            if "/bin/" in member and (leaf in ("ffmpeg.exe", "ffprobe.exe") or leaf.endswith(".dll")):
+                write(os.path.join(engine, leaf), z.read(member))
+            elif leaf == "LICENSE.txt":
+                write(os.path.join(lic, "ffmpeg-LICENSE.txt"), z.read(member))
+    write(os.path.join(engine, "ffmpeg.version"), name.encode())
+    write(os.path.join(lic, "ffmpeg.txt"),
+          f"FFmpeg {name}: GPL build from https://github.com/BtbN/FFmpeg-Builds; source: https://ffmpeg.org/\n".encode())
+    print("ffmpeg", name)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    args = ap.parse_args()
+    engine = os.path.join(args.out, "engine")
+    lic = os.path.join(args.out, "licenses")
+    ytdlp(engine, lic)
+    quickjs(engine, lic)
+    ffmpeg(engine, lic)
+
+
+if __name__ == "__main__":
+    main()

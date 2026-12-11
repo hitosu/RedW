@@ -6,6 +6,7 @@
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QTimeZone>
 #include <QUuid>
@@ -69,18 +70,20 @@ QList<QNetworkCookie> readChromiumCookieDatabase(const QString& path)
         return out;
     }
     // A private copy: the live file is locked by Chromium and must not be touched.
-    QTemporaryFile copy(QDir::tempPath() + u"/red-cookiedb-XXXXXX"_s);
-    if (!copy.open()) {
+    // RedW-port: copied into a QTemporaryDir; on Windows a closed QTemporaryFile's
+    // name cannot be removed and reused, so the copy always failed (upstream PR candidate).
+    const QTemporaryDir copyDir(QDir::tempPath() + u"/red-cookiedb-XXXXXX"_s);
+    if (!copyDir.isValid()) {
         return out;
     }
-    copy.close();
-    if (!QFile::remove(copy.fileName()) || !QFile::copy(path, copy.fileName())) {
+    const QString copyPath = copyDir.filePath(u"Cookies"_s);
+    if (!QFile::copy(path, copyPath)) {
         return out;
     }
     const QString connection = u"red-cookies-"_s + QUuid::createUuid().toString(QUuid::WithoutBraces);
     {
         QSqlDatabase db = QSqlDatabase::addDatabase(u"QSQLITE"_s, connection);
-        db.setDatabaseName(copy.fileName());
+        db.setDatabaseName(copyPath);
         db.setConnectOptions(u"QSQLITE_OPEN_READONLY"_s);
         if (db.open()) {
             QSqlQuery query(db);

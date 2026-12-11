@@ -16,8 +16,11 @@ Read `port/PORT.md` first: it holds the rules this procedure relies on.
      must follow it;
    - new platform interface or new `Q_OS_LINUX`/`QDBus` code → note a Windows twin is needed
      (add a row to the roadmap table in `port/PORT.md`), and implement it if it is small;
-   - changed call sites of `LicenseService`/`AccountDialog` → extend `port/shim/` (always the
-     "everything allowed, nothing counted, no network" answer);
+   - new or changed licensing UI or calls (`LicenseService`, `AccountDialog`, `PlansDialog`,
+     Pro/evaluation prompts, download limits) → remove them, as the port already did (see
+     `port/upstream-edits.txt`); RedW has no paid tier and no accounts;
+   - changed upstream `README.md` → RedW's README is kept by the merge; copy upstream's new
+     *Features* section into it (no Linux store links, no licensing text);
    - changed `REUSE.toml`/`LICENSING.md` → re-read the licensing rules; tell the user what
      changed. Never keep, restore or call the licensing module.
 4. **Resolve conflicts:** take upstream's side, then re-apply the port's one-line

@@ -276,19 +276,19 @@ QWidget* SettingsDialog::buildGeneral()
                             integration));
     m_swipe = new QCheckBox(tr("Swipe with two fingers to go back and forward"), integration);
     connect(m_swipe, &QCheckBox::toggled, this, [this](bool on) { m_settings.setSwipeNavigation(on); });
+#ifdef Q_OS_WIN // RedW-port: touchpad swipe needs Wayland; Qt has no such gesture on Windows
+    m_swipe->hide();
+#else
     v->addWidget(m_swipe);
     v->addWidget(mutedLabel(tr("On a touchpad, in YouTube and YouTube Music; not in TV mode. Needs a Wayland "
                                "session."),
                             integration));
+#endif
     m_notify = new QCheckBox(tr("Notify me when a download finishes"), integration);
     connect(m_notify, &QCheckBox::toggled, this,
             [this](bool on) { m_settings.setNotifyOnDownloadFinish(on); });
     v->addWidget(m_notify);
-    m_otherApps = new QCheckBox(tr("Show other apps by the same developer in About"), integration);
-    connect(m_otherApps, &QCheckBox::toggled, this, [this](bool on) { m_settings.setShowOtherApps(on); });
-    v->addWidget(m_otherApps);
-    v->addWidget(mutedLabel(tr("Red fetches the list of apps about once a week; nothing about you is sent."),
-                            integration));
+    // RedW-port: no "other apps" option; the port shows no app catalog (port/PORT.md).
 
     return wrapPage(
         tr("General"), tr("How Red starts, closes and sits on your desktop."),
@@ -786,7 +786,6 @@ void SettingsDialog::loadValues()
     m_notify->setChecked(m_settings.notifyOnDownloadFinish());
     m_middleScroll->setChecked(m_settings.middleClickScroll());
     m_swipe->setChecked(m_settings.swipeNavigation());
-    m_otherApps->setChecked(m_settings.showOtherApps());
     m_theme_->setCurrentIndex(m_theme_->findData(static_cast<int>(m_settings.theme())));
     m_zoom->setValue(m_settings.zoomFactor() * 100);
     m_scale->setValue(m_settings.interfaceScale() * 100);

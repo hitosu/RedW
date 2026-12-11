@@ -6,3 +6,44 @@ CMakeLists.txt
 src/CMakeLists.txt
 tests/CMakeLists.txt
 CLAUDE.md
+# Licensing UI removed (menu action, account dialog, upgrade / download-limit
+# prompts, download gating, the licence-module line of the About legal notice):
+src/ui/actions.h
+src/ui/actions.cpp
+src/ui/main_window.h
+src/ui/main_window.cpp
+src/ui/downloads_hub.h
+src/ui/downloads_hub.cpp
+src/ui/about_dialog.cpp
+# "More apps from Ktechpit" removed (About strip, catalog fetch, settings option);
+# About gets a "Ported to Windows by" line:
+src/ui/settings_dialog.cpp
+# (src/ui/about_dialog.cpp and src/ui/main_window.cpp are listed above.)
+# Ktechpit removed: app identity (settings/profile location), User-Agent of API calls,
+# links to the port's repository, no contact email / donate / website, no app catalog:
+src/app/version.h.in
+src/services/dislikes_client.cpp
+src/services/engine_manager.cpp
+src/services/sponsorblock_client.cpp
+src/ui/bug_report_dialog.cpp
+src/ui/links.h
+# Portable mode: app-data/cache paths via redw::writableLocation (force-included
+# port/src/redw/paths.h), settings INI in main.cpp:
+src/app/application.cpp
+src/core/downloads/download_queue.cpp
+src/core/log_sink.cpp
+src/main.cpp
+src/ui/diagnostics.cpp
+src/ui/icons.cpp
+src/ui/thumbnail_cache.cpp
+src/web/web_profile.cpp
+# (engine_spec.cpp, main_window.cpp: listed elsewhere.)
+# "Update components…" in the overflow menu (port/src/redw/update_components_dialog.h):
+# src/ui/main_window.cpp (listed above) includes the port header and calls it.
+# Windows fixes in shared code (upstream PR candidates):
+src/services/netscape_cookies.cpp
+src/platform/file_manager_generic.cpp
+# Linux-only text/behaviour replaced on Windows (#ifdef Q_OS_WIN):
+src/core/downloads/engine_spec.cpp
+src/web/user_agent.cpp
+# (src/ui/settings_dialog.cpp, listed above, also hides the Wayland-only swipe option.)

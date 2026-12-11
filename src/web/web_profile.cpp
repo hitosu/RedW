@@ -124,9 +124,9 @@ WebProfile::~WebProfile()
 
 void WebProfile::configureStorage()
 {
-    const QString base = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    const QString base = redw::writableLocation(QStandardPaths::AppDataLocation);
     const QString storage = base + u"/profile"_s;
-    const QString cache = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + u"/profile"_s;
+    const QString cache = redw::writableLocation(QStandardPaths::CacheLocation) + u"/profile"_s;
     QDir().mkpath(storage);
     QDir().mkpath(cache);
 
@@ -140,8 +140,8 @@ void WebProfile::configureStorage()
 
 QStringList WebProfile::storageRoots() const
 {
-    return {QStandardPaths::writableLocation(QStandardPaths::AppDataLocation),
-            QStandardPaths::writableLocation(QStandardPaths::CacheLocation)};
+    return {redw::writableLocation(QStandardPaths::AppDataLocation),
+            redw::writableLocation(QStandardPaths::CacheLocation)};
 }
 
 void WebProfile::configureUserAgent()

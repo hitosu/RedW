@@ -26,7 +26,7 @@ ThumbnailCache::ThumbnailCache(QObject* parent)
     , m_network(new QNetworkAccessManager(this))
 {
     auto* disk = new QNetworkDiskCache(this);
-    disk->setCacheDirectory(QStandardPaths::writableLocation(QStandardPaths::CacheLocation) +
+    disk->setCacheDirectory(redw::writableLocation(QStandardPaths::CacheLocation) +
                             u"/thumbnails"_s);
     disk->setMaximumCacheSize(64 * 1024 * 1024);
     m_network->setCache(disk);
@@ -35,7 +35,7 @@ ThumbnailCache::ThumbnailCache(QObject* parent)
 
 QString ThumbnailCache::keepsakeDirectory()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u"/thumbnails"_s;
+    return redw::writableLocation(QStandardPaths::AppDataLocation) + u"/thumbnails"_s;
 }
 
 QPixmap ThumbnailCache::get(const QString& url)

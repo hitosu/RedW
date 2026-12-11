@@ -1,0 +1,31 @@
+# RedW-port: Qt Test blacklist, copied next to the test binaries by port/cmake/windows.cmake.
+# Test functions whose *test fixture* is Unix-only; the code under test is fine (or is
+# verified another way). A blacklisted function still runs; its failure is reported as
+# BFAIL and does not fail ctest. Each entry: why, and what would let it go.
+# Section names are test function names (they are unique across the suites).
+
+# tst_download_queue: the fake yt-dlp is a /bin/sh script, which Windows cannot run.
+# Fix upstream: make the fake a small Qt helper executable built with the tests.
+[runsAJobToCompletion]
+windows
+[reportsFailuresFriendly]
+windows
+[respectsConcurrencyAndPause]
+windows
+[persistsAndInterruptsOnLoad]
+windows
+
+# tst_log_sink: "/proc/definitely/not/writable" is writable on Windows (C:\proc\...).
+[unwritablePathIsIgnored]
+windows
+
+# tst_netscape_cookies: Windows has no group/other permission bits; QFile::permissions()
+# reports them set. The temp file lives in the per-user %TEMP%, private by its ACL.
+[writesPrivateTempFile]
+windows
+
+# tst_single_instance: primary and secondary run in one thread; a Windows named-pipe
+# write then waits for a reader that cannot run. Real secondaries are separate processes
+# (checked by hand: starting red.exe twice raises the first window).
+[commandsReachThePrimary]
+windows

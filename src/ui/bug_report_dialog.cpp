@@ -101,9 +101,7 @@ BugReportDialog::BugReportDialog(const core::Settings& settings, const core::The
     connect(copy, &QPushButton::clicked, this, &BugReportDialog::copyDiagnostics);
     buttons->addWidget(copy);
     buttons->addStretch(1);
-    auto* mail = new QPushButton(tr("Send by email"), this);
-    connect(mail, &QPushButton::clicked, this, &BugReportDialog::openMail);
-    buttons->addWidget(mail);
+    // RedW-port: no "Send by email" (it mailed Ktechpit's support address).
     auto* issue = new QPushButton(tr("Open GitHub issue"), this);
     issue->setProperty("redPrimary", true);
     issue->setDefault(true);

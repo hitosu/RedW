@@ -8,7 +8,7 @@
 
 add_subdirectory(core)
 # add_subdirectory(modules/AccountAndLicense)  # RedW-port: module not in the fork, see port/PORT.md
-add_subdirectory(modules/KtechpitApps)
+# add_subdirectory(modules/KtechpitApps)  # RedW-port: no Ktechpit app catalog, see port/PORT.md
 add_subdirectory(services)
 add_subdirectory(platform)
 add_subdirectory(web)

@@ -3,10 +3,12 @@ rem SPDX-FileCopyrightText: 2026 RedW contributors
 rem SPDX-License-Identifier: GPL-3.0-or-later
 rem
 rem Native Windows build of RedW. From WSL use port/windows/build.sh instead.
-rem   build.cmd [configure^|build^|test^|deploy^|run^|all^|clean]   (default: build)
+rem   build.cmd [configure^|build^|test^|test-gui^|deploy^|portable^|run^|all^|clean]   (default: build)
+rem   portable: <root>\RedW-<version>-portable-x64.zip, self-contained (VC runtime, ffmpeg,
+rem   yt-dlp, QuickJS; settings and data in a data\ folder next to red.exe).
 rem Expects this file at <root>\src\port\windows\; uses <root>\build and <root>\deploy.
 rem Needs: Visual Studio 2022 (Build Tools) with the C++ workload, Qt 6.11+ msvc2022_64
-rem with Qt WebEngine. REDW_QT overrides the Qt kit directory.
+rem with Qt WebEngine, under C:\dev\Qt (or C:\Qt). REDW_QT overrides the Qt kit directory.
 setlocal EnableExtensions EnableDelayedExpansion
 
 for %%I in ("%~dp0..\..") do set "SRC=%%~fI"
@@ -18,12 +20,12 @@ if "%STEP%"=="" set "STEP=build"
 
 rem --- Qt kit ---------------------------------------------------------------
 if not defined REDW_QT (
-    for /d %%D in (C:\Qt\6.*) do (
+    for /d %%D in (C:\Qt\6.* C:\dev\Qt\6.*) do (
         if exist "%%D\msvc2022_64\bin\windeployqt.exe" set "REDW_QT=%%D\msvc2022_64"
     )
 )
 if not defined REDW_QT (
-    echo ERROR: no Qt kit found. Install Qt 6.11+ msvc2022_64 with Qt WebEngine under C:\Qt, or set REDW_QT.
+    echo ERROR: no Qt kit found. Install Qt 6.11+ msvc2022_64 with Qt WebEngine under C:\dev\Qt, or set REDW_QT.
     exit /b 1
 )
 echo Qt kit: %REDW_QT%
@@ -45,8 +47,10 @@ if "%STEP%"=="clean"     ( rmdir /s /q "%BUILD%" 2>nul & rmdir /s /q "%DEPLOY%" 
 if "%STEP%"=="configure" ( call :configure & exit /b !errorlevel! )
 if "%STEP%"=="build"     ( call :build & exit /b !errorlevel! )
 if "%STEP%"=="test"      ( call :build && call :test & exit /b !errorlevel! )
+if "%STEP%"=="test-gui"  ( call :build && call :testgui & exit /b !errorlevel! )
 if "%STEP%"=="deploy"    ( call :build && call :deploy & exit /b !errorlevel! )
 if "%STEP%"=="run"       ( call :build && call :deploy && start "" "%DEPLOY%\red.exe" & exit /b !errorlevel! )
+if "%STEP%"=="portable"  ( call :build && call :deploy && call :portable & exit /b !errorlevel! )
 if "%STEP%"=="all"       ( call :build && call :test && call :deploy & exit /b !errorlevel! )
 echo unknown step: %STEP%
 exit /b 2
@@ -64,10 +68,39 @@ exit /b %errorlevel%
 ctest --test-dir "%BUILD%" -L unit --output-on-failure
 exit /b %errorlevel%
 
+:testgui
+ctest --test-dir "%BUILD%" -L gui --output-on-failure
+exit /b %errorlevel%
+
 :deploy
 if not exist "%DEPLOY%" mkdir "%DEPLOY%"
-copy /y "%BUILD%\src\red.exe" "%DEPLOY%\" >nul || exit /b 1
-if exist "%BUILD%\src\red.pdb" copy /y "%BUILD%\src\red.pdb" "%DEPLOY%\" >nul
+copy /y "%BUILD%\red.exe" "%DEPLOY%\" >nul || exit /b 1
+if exist "%BUILD%\red.pdb" copy /y "%BUILD%\red.pdb" "%DEPLOY%\" >nul
 windeployqt --release --no-compiler-runtime "%DEPLOY%\red.exe" || exit /b 1
 echo deployed to %DEPLOY%
+exit /b 0
+
+:portable
+set "PYEXE=python"
+where python >nul 2>nul || set "PYEXE=py -3"
+for /f "tokens=2 delims==" %%V in ('findstr /b "CMAKE_PROJECT_VERSION:STATIC=" "%BUILD%\CMakeCache.txt"') do set "REDVER=%%V"
+set /p PORTREV=<"%SRC%\port\VERSION"
+set "VERSION=%REDVER%-%PORTREV%"
+set "STAGE=%ROOT%\portable\RedW"
+set "ZIP=%ROOT%\RedW-%VERSION%-portable-x64.zip"
+if exist "%ROOT%\portable" rmdir /s /q "%ROOT%\portable"
+mkdir "%STAGE%" || exit /b 1
+xcopy /e /i /q /y "%DEPLOY%" "%STAGE%" >nul || exit /b 1
+if exist "%STAGE%\red.pdb" del "%STAGE%\red.pdb"
+rem App-local Visual C++ runtime: no redistributable to install.
+copy /y "%VCToolsRedistDir%x64\Microsoft.VC143.CRT\*.dll" "%STAGE%\" >nul || exit /b 1
+rem Download engine, JS runtime and media converter, seeded where the app keeps its own copies.
+%PYEXE% -I "%SRC%\port\windows\fetch-deps.py" --out "%ROOT%\deps" || exit /b 1
+xcopy /e /i /q /y "%ROOT%\deps\engine" "%STAGE%\data\app\engine" >nul || exit /b 1
+xcopy /e /i /q /y "%ROOT%\deps\licenses" "%STAGE%\licenses" >nul || exit /b 1
+copy /y "%SRC%\LICENSE" "%STAGE%\licenses\RedW-GPL-3.0.txt" >nul
+echo This file makes RedW portable: settings and data live in the data folder next to red.exe.> "%STAGE%\portable.txt"
+if exist "%ZIP%" del "%ZIP%"
+tar -a -c -f "%ZIP%" -C "%ROOT%\portable" RedW || exit /b 1
+echo portable package: %ZIP%
 exit /b 0

@@ -23,10 +23,6 @@ class FullScreenHint;
 class WebView;
 } // namespace red::web
 
-namespace red::services {
-class LicenseService;
-}
-
 namespace red::ui {
 
 class Actions;
@@ -35,7 +31,6 @@ class MediaController;
 class SettingsDialog;
 class SideRail;
 class ThemeApplier;
-class AccountDialog;
 class TrayController;
 class OverlayButton;
 
@@ -65,9 +60,8 @@ public Q_SLOTS:
     void showSettings();
     void showShortcuts();
     void showAbout();
-    void showAccount();
     /// Headless verification aid (ADR-010): opens a screen by name —
-    /// "about", "shortcuts", "account", "link", "whatsnew", "tray" (the tray menu,
+    /// "about", "shortcuts", "link", "whatsnew", "tray" (the tray menu,
     /// popped up over the window).
     void debugOpen(const QString& what);
     void quit();
@@ -81,7 +75,6 @@ protected:
 
 private:
     void setupUi();
-    void setupOtherApps();
     void connectActions();
     void connectWebView();
     void restoreWindowState();
@@ -106,8 +99,6 @@ private:
     void handleRenderProcessGaveUp();
     void handlePermissionPrompt(const QWebEnginePermission& permission);
     void installScriptDialogs();
-    void promptUpgrade(const QString& feature);
-    void promptDownloadLimit(int requested, int remaining);
     void handleTvSignal(const QString& signal, const QString& argument);
     void clearCache();
     void confirmClearSession();
@@ -122,8 +113,7 @@ private:
     SideRail* m_rail = nullptr;
     QSplitter* m_splitter = nullptr;
     TrayController* m_tray = nullptr;
-    services::LicenseService* m_license = nullptr;
-    QPointer<AccountDialog> m_accountDialog;
+    // RedW-port: no accounts/licensing in the port (port/PORT.md): no LicenseService / AccountDialog.
     MediaController* m_media = nullptr;
     ThemeApplier* m_themeApplier = nullptr;
     core::INotifier* m_notifier = nullptr;

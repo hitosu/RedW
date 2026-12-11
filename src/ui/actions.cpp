@@ -67,7 +67,7 @@ Actions::Actions(QWidget* owner)
     onlineGuide = make(owner, tr("Online guide"));
     openLogFolder = make(owner, tr("Open log folder"));
     about = make(owner, tr("About Red"));
-    account = make(owner, tr("Account && licence…"));
+    // RedW-port: no accounts/licensing in the port (port/PORT.md): no "Account & licence" action.
     quit = make(owner, tr("Quit"), {QKeySequence::Quit});
 
     miniPlayer->setCheckable(true);
@@ -90,7 +90,7 @@ QList<QAction*> Actions::all() const
     return {home,     back,      forward,    reload,      download,  downloadUrl, downloads,
             copyLink, focusNext, miniPlayer, youtubeMode, musicMode, tvMode,      playPause,
             next,     previous,  zoomIn,     zoomOut,     zoomReset, fullScreen,  showHide,
-            settings, menu,      shortcuts,  onlineGuide, account,   about,       quit};
+            settings, menu,      shortcuts,  onlineGuide, about,       quit};
 }
 
 } // namespace red::ui

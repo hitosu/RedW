@@ -19,15 +19,14 @@
 #include <QPushButton>
 #include <QVBoxLayout>
 
-#include "AppStrip.h"
 
 using namespace Qt::StringLiterals;
 
 namespace red::ui {
 
 namespace {
-const QString kDonateUrl = u"https://www.paypal.com/paypalme/keshavnrj/11"_s;
-const QString kWebsiteUrl = u"https://ktechpit.com"_s;
+// RedW-port: credit upstream's repository; no Ktechpit website or donate link.
+const QString kUpstreamUrl = u"https://github.com/keshavbhatt/red"_s;
 } // namespace
 
 AboutDialog::AboutDialog(const core::Settings& settings, core::ThemeService& theme, const QString& userAgent,
@@ -78,13 +77,23 @@ void AboutDialog::setupUi()
     identity->addLayout(versionRow);
     identity->addSpacing(6);
     auto* author = new QLabel(
-        tr("Designed and developed by Keshav Bhatt · <a href=\"%1\">ktechpit.com</a>").arg(kWebsiteUrl),
+        tr("Based on Red by Keshav Bhatt · <a href=\"%1\">github.com/keshavbhatt/red</a>").arg(kUpstreamUrl),
         this);
     author->setTextFormat(Qt::RichText);
     author->setOpenExternalLinks(false);
     author->setTextInteractionFlags(Qt::TextBrowserInteraction);
     connect(author, &QLabel::linkActivated, this, [](const QString& link) { platform::openUrl(link); });
     identity->addWidget(author);
+    // RedW-port: port credit (port/PORT.md).
+    auto* porter = new QLabel(
+        tr("Ported to Windows by Vasily Kazantsev · <a href=\"%1\">github.com/hitosu/RedW</a>")
+            .arg(u"https://github.com/hitosu/RedW"_s),
+        this);
+    porter->setTextFormat(Qt::RichText);
+    porter->setOpenExternalLinks(false);
+    porter->setTextInteractionFlags(Qt::TextBrowserInteraction);
+    connect(porter, &QLabel::linkActivated, this, [](const QString& link) { platform::openUrl(link); });
+    identity->addWidget(porter);
     auto* disclaimer =
         new QLabel(tr("YouTube is a trademark of Google LLC. Red is an independent client and is not "
                       "affiliated with, endorsed by, or sponsored by YouTube or Google."),
@@ -93,8 +102,9 @@ void AboutDialog::setupUi()
     disclaimer->setWordWrap(true);
     identity->addWidget(disclaimer);
     // The GPL's "Appropriate Legal Notices" (v3, section 5d), in one line and a link.
+    // RedW-port: no accounts/licensing in the port (port/PORT.md): the port has no licence module, so the notice drops it.
     auto* legal = new QLabel(tr("Copyright 2026 Keshav Bhatt. Free software under the GNU GPL v3 or later, "
-                                "with no warranty; the account and licence module has its own terms. "
+                                "with no warranty. "
                                 "<a href=\"%1\">Licences</a>")
                                  .arg(links::kLicences),
                              this);
@@ -120,14 +130,11 @@ void AboutDialog::setupUi()
     auto* report = new QPushButton(tr("Report a bug…"), this);
     connect(report, &QPushButton::clicked, this, &AboutDialog::reportBug);
     links->addWidget(report);
-    links->addWidget(linkButton(tr("Contact"), links::kContact));
-    links->addWidget(linkButton(tr("Donate"), kDonateUrl));
+    // RedW-port: no Contact / Donate buttons (Ktechpit's).
     links->addStretch(1);
     root->addLayout(links);
 
-    // Two apps that fit Red, side by side (KtechpitApps, ADR-025); hidden when switched off.
-    auto* otherApps = new ktechpit::AppStrip(u"about"_s, 2, ktechpit::AppStrip::Orientation::Horizontal, this);
-    root->addWidget(otherApps);
+    // RedW-port: no "More apps from Ktechpit" strip (port/PORT.md).
 
     auto* sep = new QFrame(this);
     sep->setProperty("redSeparator", true);

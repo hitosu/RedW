@@ -88,7 +88,7 @@ QString buildDiagnostics(const core::Settings& settings, const QString& userAgen
     out << u"- Mode: "_s << core::appModeName(settings.lastMode()) << u'\n';
     out << u"- Engine: "_s << engineSummary << u'\n';
     out << u"- Settings: "_s << settings.fileName() << u'\n';
-    out << u"- Data: "_s << QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) << u'\n';
+    out << u"- Data: "_s << redw::writableLocation(QStandardPaths::AppDataLocation) << u'\n';
     out << u"- Log: "_s << core::LogSink::logFilePath() << u'\n';
     out << u"- Hardware acceleration: "_s << static_cast<int>(settings.hardwareAcceleration())
         << (settings.gpuAutoDisabled() ? u" (auto-disabled)"_s : QString()) << u'\n';

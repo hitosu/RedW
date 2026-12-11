@@ -4,7 +4,7 @@
 # RedW port, part 2: included from the top-level CMakeLists.txt right AFTER
 # add_subdirectory(src). It rewires upstream's targets from outside, so that the
 # upstream CMakeLists files stay (almost) untouched and merge cleanly:
-#   - drops the licensing module's sources and adds the shims in port/shim/;
+#   - drops the licensing module's sources and adds the shim in port/shim/;
 #   - on Windows, swaps the generic platform stubs for port/platform/windows/.
 # See port/PORT.md.
 
@@ -34,17 +34,46 @@ redw_drop_sources(red_core "(^|/)licensing/")
 redw_drop_sources(red_services "(^|/)licensing/")
 redw_drop_sources(red_ui "(^|/)(account|plans)_dialog\\.(cpp|h)$")
 
-# The shims sit at the include paths the GPL code already uses
-# ("services/licensing/license_service.h", ...), so no #include changes.
+# The UI's licensing calls are removed in place (port/upstream-edits.txt).
+# What remains is core::Settings storing upstream's DailyAllowance value type
+# (a non-UI leftover); the shim provides that type at the same include path.
 target_include_directories(red_core BEFORE PUBLIC "${REDW_PORT_DIR}/shim")
 target_sources(red_core PRIVATE
     "${REDW_PORT_DIR}/shim/core/licensing/daily_allowance.h")
+
+# --- Portable mode (port/src/redw/paths.h) -------------------------------------
+# Force-included everywhere, so upstream call sites use redw::writableLocation()
+# without an #include edit.
+target_sources(red_core PRIVATE
+    "${REDW_PORT_DIR}/src/redw/paths.h"
+    "${REDW_PORT_DIR}/src/redw/paths.cpp")
+target_include_directories(red_core PUBLIC "${REDW_PORT_DIR}/src")
+if(MSVC)
+    target_compile_options(red_core PUBLIC "/FIredw/paths.h")
+else()
+    target_compile_options(red_core PUBLIC -include redw/paths.h)
+endif()
+
+# --- Update components (port/src/redw/component_updater.h) ---------------------
+# The overflow menu's "Update components…": logic in red_services, dialog in red_ui;
+# src/ui/main_window.cpp adds the entry with one call (port/upstream-edits.txt).
 target_sources(red_services PRIVATE
-    "${REDW_PORT_DIR}/shim/services/licensing/license_service.h"
-    "${REDW_PORT_DIR}/shim/services/licensing/license_service.cpp")
+    "${REDW_PORT_DIR}/src/redw/component_updater.h"
+    "${REDW_PORT_DIR}/src/redw/component_updater.cpp")
 target_sources(red_ui PRIVATE
-    "${REDW_PORT_DIR}/shim/ui/account_dialog.h"
-    "${REDW_PORT_DIR}/shim/ui/account_dialog.cpp")
+    "${REDW_PORT_DIR}/src/redw/update_components_dialog.h"
+    "${REDW_PORT_DIR}/src/redw/update_components_dialog.cpp")
+
+# The port's own unit tests. tests/ is added after this file, so the test is
+# defined at the end of the top-level directory, with red_add_test (tests/CMakeLists.txt).
+function(redw_add_port_tests)
+    if(RED_BUILD_TESTS AND COMMAND red_add_test)
+        find_package(Qt6 REQUIRED COMPONENTS Test) # imported targets are per directory
+        red_add_test(tst_component_updater "${REDW_PORT_DIR}/tests/tst_component_updater.cpp" red_services)
+        set_tests_properties(tst_component_updater PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    endif()
+endfunction()
+cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL redw_add_port_tests)
 
 # --- Windows ------------------------------------------------------------------
 if(WIN32)

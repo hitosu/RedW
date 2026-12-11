@@ -6,8 +6,10 @@
 
 redw_root() { git rev-parse --show-toplevel; }
 
-# Paths of the Ktechpit licensing module, one per line, relative to the repo
-# root. Read from upstream's REUSE.toml (the LicenseRef-Ktechpit-Licensing-Module
+# Upstream paths the port removes, one per line, relative to the repo root:
+# the Ktechpit licensing module (must go, LICENSING.md) and the Ktechpit "More apps"
+# catalog (src/modules/KtechpitApps; MIT, removed by choice). The module's paths
+# are read from upstream's REUSE.toml (the LicenseRef-Ktechpit-Licensing-Module
 # annotation), so paths upstream adds to the module are picked up on the next
 # merge; unioned with the paths known when the port was made, in case the
 # REUSE.toml format changes.
@@ -40,6 +42,7 @@ src/ui/plans_dialog.cpp
 src/ui/plans_dialog.h
 tests/tst_daily_allowance.cpp
 tests/tst_legacy_account.cpp
+src/modules/KtechpitApps
 EOF
     } | sed -e 's#/\*\*$##' -e 's#/$##' | grep -v '^$' | sort -u
 }

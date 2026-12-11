@@ -57,7 +57,7 @@ void DislikesClient::request(const QString& videoId)
     query.addQueryItem(u"videoId"_s, videoId);
     url.setQuery(query);
     QNetworkRequest request(url);
-    request.setHeader(QNetworkRequest::UserAgentHeader, u"Red/10 (+https://github.com/keshavbhatt/red)"_s);
+    request.setHeader(QNetworkRequest::UserAgentHeader, u"RedW/10 (+https://github.com/hitosu/RedW)"_s /* RedW-port */);
     QNetworkReply* reply = m_network->get(request);
     connect(reply, &QNetworkReply::finished, this, [this, reply, videoId] {
         reply->deleteLater();

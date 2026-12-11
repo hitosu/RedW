@@ -84,7 +84,7 @@ QIcon brand()
 
 QString tintedFile(const QString& name, const QColor& color)
 {
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + u"/icons"_s;
+    const QString dir = redw::writableLocation(QStandardPaths::CacheLocation) + u"/icons"_s;
     QDir().mkpath(dir);
     const QString path = dir + u'/' + name + u'-' + color.name(QColor::HexRgb).mid(1) + u".svg"_s;
     if (!QFile::exists(path)) {

@@ -50,8 +50,7 @@ public:
     QAction* welcome = nullptr; ///< "Show me around": the first-run welcome again
     QAction* onlineGuide = nullptr;
     QAction* openLogFolder = nullptr;
-    QAction* about = nullptr;
-    QAction* account = nullptr;
+    QAction* about = nullptr; // RedW-port: no "account" action (port/PORT.md)
     QAction* quit = nullptr;
 
     /// Every action with a shortcut, in sheet order.

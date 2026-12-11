@@ -41,7 +41,7 @@ else
     base=$(git merge-base HEAD upstream/master)
 fi
 module_re=$(redw_module_paths | sed 's/[.]/\\./g' | paste -sd'|')
-owned_re='^(port/|\.claude/|\.github/workflows/redw-)'
+owned_re='^(port/|\.claude/|\.github/workflows/redw-|\.gitattributes$|README\.md$)'
 mapfile -t expected < <(grep -vE '^\s*(#|$)' port/upstream-edits.txt)
 mapfile -t actual < <(git diff --name-only "$base" -- . \
     | grep -vE "$owned_re" | grep -vE "^($module_re)(/|$)" | sort -u)
@@ -52,8 +52,21 @@ done
 for f in "${expected[@]}"; do
     printf '%s\n' "${actual[@]}" | grep -qxF -- "$f" \
         || echo "note: listed in upstream-edits.txt but identical to upstream: $f"
-    [[ -f "$f" ]] && ! grep -q 'RedW-port' -- "$f" && err "no RedW-port marker in $f"
+    [[ -f "$f" ]] && ! grep -qE 'RedW-port|redw::' -- "$f" && err "no RedW-port marker in $f"
 done
+
+# 4: portable mode needs every app-data/cache path to go through redw::writableLocation
+#    (port/src/redw/paths.h). New upstream calls must be switched over.
+if hits=$(git grep -nE 'QStandardPaths::writableLocation\(QStandardPaths::(AppData|AppLocalData|Cache)Location' \
+        -- src 2>/dev/null) && [[ -n "$hits" ]]; then
+    err "use redw::writableLocation (portable mode) instead of:"; echo "$hits"
+fi
+
+# 5: Ktechpit references that are new since the port's review (info only: decide on each).
+allowed='More apps from Ktechpit|ktechpit_apps|setOrganizationName.u"ktechpit"|com\.ktechpit\.red"_s|SPDX-FileCopyrightText|Keshav Bhatt|keshavbhatt/red|com\.ktechpit\.red\.png|RedW-port|Ktechpit licensing module|/com/ktechpit/red/track'
+if hits=$(git grep -niE 'ktechpit|keshav' -- src tests 2>/dev/null | grep -viE "$allowed") && [[ -n "$hits" ]]; then
+    echo "note: Ktechpit references (the port removes Ktechpit links and services):"; echo "$hits"
+fi
 
 if ((fail)); then echo "check: FAILED"; exit 1; fi
 echo "check: ok (compared with $base)"

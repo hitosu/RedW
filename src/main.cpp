@@ -45,7 +45,8 @@ void applyInterfaceScaleEnv()
     if (qEnvironmentVariableIsSet("QT_SCALE_FACTOR")) {
         return;
     }
-    const QSettings store(QString::fromLatin1(red::app::version::kOrganizationName),
+    const QSettings store(QSettings::defaultFormat(), QSettings::UserScope, // RedW-port: portable INI
+                          QString::fromLatin1(red::app::version::kOrganizationName),
                           QString::fromLatin1(red::app::version::kApplicationName));
     const double stored = store.value(red::core::keys::kInterfaceScale, 1.0).toDouble();
     const double scale =
@@ -115,6 +116,7 @@ void relaunch(red::app::Application& app, const char* envKey)
 
 int main(int argc, char* argv[])
 {
+    redw::preparePortable(); // RedW-port: portable mode (port/src/redw/paths.h)
     red::core::LogSink::install();
     applyInterfaceScaleEnv();
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
@@ -124,7 +126,7 @@ int main(int argc, char* argv[])
         return app.exitCode();
     }
 
-    red::platform::installCrashHandler(QStandardPaths::writableLocation(QStandardPaths::CacheLocation) +
+    red::platform::installCrashHandler(redw::writableLocation(QStandardPaths::CacheLocation) +
                                        QLatin1String("/last-crash.txt"));
     g_previousHandler = qInstallMessageHandler(graphicsWatchHandler);
 

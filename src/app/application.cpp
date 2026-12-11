@@ -106,7 +106,7 @@ void Application::setupLogging()
 
 QString Application::gpuProbeMarkerPath() const
 {
-    return QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + u"/gpu-probe"_s;
+    return redw::writableLocation(QStandardPaths::CacheLocation) + u"/gpu-probe"_s;
 }
 
 void Application::evaluateGpuStability()
@@ -180,8 +180,8 @@ void Application::honourClearSessionMarker()
 {
     // Settings → "Sign out and clear session" leaves this marker; the profile
     // directories are removed here, before the web engine touches them.
-    const QString dataDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    const QString cacheDir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    const QString dataDir = redw::writableLocation(QStandardPaths::AppDataLocation);
+    const QString cacheDir = redw::writableLocation(QStandardPaths::CacheLocation);
     const QString marker = dataDir + u"/clear-session"_s;
     if (!QFile::exists(marker)) {
         return;

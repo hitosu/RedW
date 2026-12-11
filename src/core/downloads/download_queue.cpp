@@ -526,7 +526,7 @@ void DownloadQueue::handleFinished(quint64 id, bool ok, int exitCode, const QStr
 
 QString DownloadQueue::defaultFilePath()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u"/downloads.json"_s;
+    return redw::writableLocation(QStandardPaths::AppDataLocation) + u"/downloads.json"_s;
 }
 
 bool DownloadQueue::load(const QString& filePath)

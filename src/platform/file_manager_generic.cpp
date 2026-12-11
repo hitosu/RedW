@@ -23,7 +23,15 @@ bool openFile(const QString& filePath)
 
 bool openUrl(const QString& url)
 {
-    return QDesktopServices::openUrl(QUrl(url));
+    // RedW-port: only web and mail links reach the OS. On Windows any registered scheme
+    // (search-ms:, ms-*:, custom protocol handlers) would otherwise launch from a page link.
+    const QUrl target(url);
+    const QString scheme = target.scheme().toLower();
+    if (scheme != QLatin1String("http") && scheme != QLatin1String("https")
+        && scheme != QLatin1String("mailto")) {
+        return false;
+    }
+    return QDesktopServices::openUrl(target);
 }
 
 } // namespace red::platform

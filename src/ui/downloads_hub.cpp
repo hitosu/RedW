@@ -6,7 +6,6 @@
 #include "core/youtube_url.h"
 #include "platform/file_manager.h"
 #include "services/engine_manager.h"
-#include "services/licensing/license_service.h"
 #include "services/media_probe.h"
 #include "ui/download_dialog.h"
 #include "ui/downloads_panel.h"
@@ -32,10 +31,9 @@ namespace red::ui {
 
 DownloadsHub::DownloadsHub(core::Settings& settings, core::ThemeService& theme,
                            core::NotificationService& notifications, web::CookieExporter& cookies,
-                           services::LicenseService& license, QWidget* dialogParent, QObject* parent)
+                           QWidget* dialogParent, QObject* parent) // RedW-port: no accounts/licensing in the port (port/PORT.md)
     : QObject(parent)
     , m_settings(settings)
-    , m_license(license)
     , m_theme(theme)
     , m_notifications(notifications)
     , m_cookies(cookies)
@@ -185,11 +183,6 @@ void DownloadsHub::requestDownload(const QUrl& url, bool audioOnly)
         qCInfo(lcUi) << "not a downloadable YouTube URL:" << url;
         return;
     }
-    // The free tier gets a few downloads a day; the limit prompt takes over
-    // when they are used up (paid and evaluation: unlimited).
-    if (!m_license.canDownload(1)) {
-        return;
-    }
     if (m_engine->isReady()) {
         openDialog(url, audioOnly);
         return;
@@ -218,17 +211,11 @@ void DownloadsHub::openDialog(const QUrl& url, bool audioOnly)
     }
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     m_openDialogs.insert(url.toString(), dialog);
-    // A playlist may ask for more than the free tier has left today: the
-    // dialog stays open so fewer entries can be picked.
-    dialog->setAdmission([this](int items) { return m_license.canDownload(items); });
     connect(dialog, &QDialog::accepted, this, [this, dialog] {
         const core::DownloadJob job = dialog->job();
         m_lastAddedId = 0;
         const quint64 id = m_queue->add(job);
         const bool added = id == m_lastAddedId;
-        if (added) {
-            m_license.spendDownloads(dialog->selectedEntryCount()); // a duplicate costs nothing
-        }
         qCInfo(lcUi) << (added ? "queued download" : "already queued") << id << job.url;
         Q_EMIT downloadAdded(job.title, !added);
     });

@@ -27,13 +27,15 @@ echo; echo "== upstream changes in port hot spots (review these against the port
 git diff --stat "$base" "$ref" -- \
     'CMakeLists.txt' '**/CMakeLists.txt' 'cmake/' \
     'src/platform/' 'src/main.cpp' 'src/app/' \
-    'src/ui/main_window.*' 'src/ui/downloads_hub.*' 'src/ui/actions.*' \
-    'src/core/settings/' 'REUSE.toml' 'LICENSING.md' '.github/' || true
+    'src/ui/main_window.*' 'src/ui/downloads_hub.*' 'src/ui/actions.*' 'src/ui/about_dialog.*' \
+    'src/core/settings/' 'REUSE.toml' 'LICENSING.md' '.github/' \
+    'README.md' || true   # README.md: ours is kept; refresh its Features from upstream's by hand
 
 echo; echo "== new Linux-only code upstream (may need a Windows twin):"
 git diff "$base" "$ref" -- src | grep -nE '^\+.*(Q_OS_LINUX|Q_OS_UNIX|if\(LINUX\)|QDBus|unistd\.h)' || echo "(none)"
 
 echo; echo "== merging $ref (no commit)"
+git config merge.ours.driver true   # .gitattributes: README.md merge=ours
 set +e
 git merge --no-ff --no-commit "$ref"
 set -e

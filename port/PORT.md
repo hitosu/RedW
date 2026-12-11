@@ -18,6 +18,8 @@ Do not push upstream's `v*` tags to `origin`: they trigger upstream's release wo
 ## The rules
 
 1. **Port code lives under `port/`** (and port-owned workflows are `.github/workflows/redw-*.yml`).
+   `README.md` is fully port-owned: `.gitattributes` marks it `merge=ours`, so merges keep
+   RedW's README. When upstream's README changes, copy its *Features* section over by hand.
    Upstream files are edited in place only when there is no way to hook in from outside.
 2. **Every in-place edit** is as small as possible (one line is ideal), carries a `RedW-port`
    comment, and its file is listed in `port/upstream-edits.txt`. `port/scripts/check.sh`
@@ -41,11 +43,15 @@ Do not push upstream's `v*` tags to `origin`: they trigger upstream's release wo
 * `port_post.cmake`: removes the module's sources from `red_core`, `red_services`, `red_ui`
   (by regex on the target's `SOURCES`, so upstream's lists stay untouched), adds the shims,
   and on Windows includes `windows.cmake`.
-* `port/shim/` holds replacements at the **same include paths** as the removed module files
-  (`services/licensing/license_service.h`, `core/licensing/daily_allowance.h`,
-  `ui/account_dialog.h`), so no upstream `#include` or call site changes. They declare only
-  what GPL code calls, with "everything allowed" answers. If upstream starts calling a new
-  member, the build breaks there: add it to the shim.
+* **All licensing UI is removed in place**: the "Account & licence…" action and menu entry,
+  `showAccount`, the upgrade and download-limit prompts, the `LicenseService` the main window
+  created, the download gating in `DownloadsHub` (its constructor no longer takes a
+  `LicenseService`), the `account`/`plans` debug hooks, and the licence-module clause of the
+  About legal notice. Files: see `port/upstream-edits.txt`. If upstream adds new licensing
+  UI or calls, remove those too, the same way. The build fails on any leftover call, because
+  `LicenseService`/`AccountDialog` no longer exist.
+* `port/shim/core/licensing/daily_allowance.h` is the one shim left: `core::Settings` (not UI)
+  still stores upstream's free-download counter type. It is never used for anything.
 * `port/windows/build.sh` (WSL) / `build.cmd` (native) build, test, and package.
 
 ## Licensing
@@ -54,8 +60,8 @@ Red is GPL-3.0-or-later **except** its account/licence/allowance module, which i
 *Ktechpit Licensing Module License* (`LICENSING.md`, `REUSE.toml`). That licence forbids
 modifying, bypassing or redistributing the module, and `LICENSING.md` requires a fork that
 ships builds to **leave the module out, replace what it provides, and never contact
-Ktechpit's licence servers**. The port does exactly that: the module is deleted, and the shims
-are the port's own GPL code. The paths are read from upstream's `REUSE.toml`, so if upstream
+Ktechpit's licence servers**. RedW has no paid tier, so nothing replaces it: the module is
+deleted and the UI that called it is removed. The paths are read from upstream's `REUSE.toml`, so if upstream
 moves the module into new files, `strip-module.sh` follows.
 
 Note: upstream's git *history* still contains the module (it is how merges work). Keep
@@ -97,6 +103,31 @@ port/windows/build.sh all        # build, test, deploy
 
 The source is mirrored to `C:\dev\RedW\src` (MSVC cannot use `\\wsl.localhost` paths);
 edit in WSL, never in the mirror. CI: `.github/workflows/redw-windows.yml`.
+
+## Updating components
+
+The overflow menu's **Update components…** (Windows only) updates the tools in
+`core::engineDirectory()` (portable: `<exe>\data\app\engine`) in place, done by red.exe itself
+(no Python or other tools on the user's machine; the only external program is Windows' own
+`%SystemRoot%\System32\tar.exe`, resolved with `GetSystemDirectoryW`, to unpack FFmpeg's zip):
+
+| component | source | version file |
+|-----------|--------|--------------|
+| yt-dlp | upstream's `EngineManager` (`checkForUpdates`/`update`); "system" if the user chose a system yt-dlp | `yt-dlp.version` |
+| QuickJS `qjs.exe` | `api.github.com/repos/quickjs-ng/quickjs/releases/latest`: tag + the asset's SHA-256 `digest` (no digest: refused) | `qjs.version` (missing = "unknown") |
+| FFmpeg (`ffmpeg.exe`, `ffprobe.exe`, DLLs) | BtbN `latest` release: newest `ffmpeg-nX.Y-latest-win64-gpl-shared-X.Y.zip` in `checksums.sha256`; newer = name differs | `ffmpeg.version` (the asset name) |
+
+FFmpeg is managed only when it lives in the engine directory; a system FFmpeg is shown as
+such, with "Install bundled copy" (the engine directory is searched before PATH).
+Downloads go to `update-XXXXXX` in the engine directory and are SHA-256-checked before
+anything is unpacked or replaced. Files are swapped all-or-nothing (`*.new` → rename old to
+`*.old` → rename new → delete `*.old`, rolled back on failure); a file in use (a running
+download) stops the update with "wait for downloads to finish". Afterwards
+`EngineManager::initialize()` re-detects the binaries. `port/windows/fetch-deps.py` does the
+same downloads at build time (and writes `qjs.version`). Code: `port/src/redw/component_updater.*`
+(logic, `red_services`, tested by `port/tests/tst_component_updater.cpp`) and
+`update_components_dialog.*` (UI, `red_ui`); `REDW_DEBUG_OPEN=update-components` opens the
+dialog at startup (screenshots).
 
 ## Status and roadmap
 

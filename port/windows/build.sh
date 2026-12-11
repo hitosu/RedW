@@ -9,7 +9,7 @@
 #   port/windows/build.sh [configure|build|test|deploy|run|all|clean]   (default: build)
 #
 # Env: REDW_WIN_ROOT  mirror root, WSL path (default /mnt/c/dev/RedW)
-#      REDW_QT        Qt kit, Windows path (default: newest C:\Qt\6.*\msvc2022_64)
+#      REDW_QT        Qt kit, Windows path (default: newest C:\dev\Qt\6.*\msvc2022_64)
 # Layout under the root: src\ (mirror), build\ (CMake/Ninja), deploy\ (windeployqt).
 set -euo pipefail
 repo=$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)

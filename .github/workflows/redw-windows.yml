@@ -1,6 +1,12 @@
 # SPDX-FileCopyrightText: 2026 RedW contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-# RedW port: Windows build (port/PORT.md). Port-owned workflows are named redw-*.
+#
+# RedW port (port/PORT.md): Windows build, tests and the portable package on every push
+# and pull request. On master, when the version (upstream project(VERSION) in
+# CMakeLists.txt + "-" + port/VERSION) has no release yet, it also tags
+# redw-v<version> and publishes a GitHub Release with the portable zip.
+# Port-owned workflows are named redw-*; tags are redw-v* so upstream's v* tag
+# workflows never fire.
 name: RedW Windows
 
 on:
@@ -8,6 +14,16 @@ on:
     branches: [master]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: redw-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  QT_VERSION: 6.11.3
 
 jobs:
   windows:
@@ -24,34 +40,77 @@ jobs:
           git fetch --quiet upstream master
           port/scripts/check.sh
 
-      - uses: jurplel/install-qt-action@v4
-        with:
-          version: '6.11.*'
-          host: windows
-          target: desktop
-          arch: win64_msvc2022_64
-          modules: 'qtwebengine qtwebchannel qtpositioning'
-          cache: true
-
-      - uses: ilammy/msvc-dev-cmd@v1
-
-      - name: Configure
-        run: cmake -G Ninja -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DRED_BUILD_TESTS=ON
-
-      - name: Build
-        run: cmake --build build
-
-      - name: Unit tests
-        run: ctest --test-dir build -L unit --output-on-failure
-
-      - name: Deploy
-        shell: pwsh
+      - name: Version
+        id: version
+        shell: bash
         run: |
-          New-Item -ItemType Directory deploy | Out-Null
-          Copy-Item build/src/red.exe deploy/
-          windeployqt --release deploy/red.exe
+          red=$(sed -n '/^project(/,/)/s/^ *VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          rev=$(tr -d '[:space:]' < port/VERSION)
+          version="$red-$rev"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=redw-v$version" >> "$GITHUB_OUTPUT"
+          echo "RedW $version"
 
-      - uses: actions/upload-artifact@v4
+      - name: Cache Qt
+        id: qt-cache
+        uses: actions/cache@v4
         with:
-          name: RedW-windows-x64
-          path: deploy/
+          path: C:\Qt\${{ env.QT_VERSION }}
+          key: qt-${{ env.QT_VERSION }}-msvc2022_64-webengine-${{ hashFiles('port/windows/fetch-qt.py') }}
+
+      - name: Install Qt
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        run: python -I port/windows/fetch-qt.py --version ${{ env.QT_VERSION }} --root C:\Qt
+
+      - name: Build, unit tests, deploy
+        shell: cmd
+        env:
+          REDW_QT: C:\Qt\${{ env.QT_VERSION }}\msvc2022_64
+        run: call port\windows\build.cmd all
+
+      - name: GUI tests
+        shell: cmd
+        env:
+          REDW_QT: C:\Qt\${{ env.QT_VERSION }}\msvc2022_64
+        run: call port\windows\build.cmd test-gui
+
+      - name: Portable package
+        shell: cmd
+        env:
+          REDW_QT: C:\Qt\${{ env.QT_VERSION }}\msvc2022_64
+        run: call port\windows\build.cmd portable
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RedW-${{ steps.version.outputs.version }}-portable-x64
+          path: ${{ github.workspace }}\..\RedW-*-portable-x64.zip
+          if-no-files-found: error
+
+      - name: Release (new version on master only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG exists: nothing to publish"
+            exit 0
+          fi
+          red=${VERSION%-*}
+          {
+            echo "RedW $VERSION: the Windows port of Red $red."
+            echo
+            if [[ -f port/CHANGELOG.md ]]; then
+              awk '/^## /{n++} n==1' port/CHANGELOG.md
+              echo
+            fi
+            echo "Upstream changes in Red $red: https://github.com/keshavbhatt/red/blob/master/CHANGELOG.md"
+            echo
+            echo "**Portable:** unzip anywhere and run \`RedW\\red.exe\`. Settings, sign-in and the bundled"
+            echo "download tools live in \`RedW\\data\`. Nothing needs installing."
+          } > notes.md
+          zip=$(ls ../RedW-*-portable-x64.zip)
+          gh release create "$TAG" "$zip" --target "$GITHUB_SHA" --title "RedW $VERSION" --notes-file notes.md

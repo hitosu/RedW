@@ -64,7 +64,7 @@ EngineComponent jsRuntimeComponent(const QString& os, const QString& cpu)
 
 QString engineDirectory()
 {
-    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + u"/engine"_s;
+    return redw::writableLocation(QStandardPaths::AppDataLocation) + u"/engine"_s;
 }
 
 QString engineVersionFilePath()
@@ -181,6 +181,9 @@ QString detectSystemFfmpeg(const QStringList& extraDirs)
 
 QString ffmpegInstallHint()
 {
+#ifdef Q_OS_WIN // RedW-port: the Windows hint (port/PORT.md)
+    return u"winget install Gyan.FFmpeg"_s;
+#endif
     QFile osRelease(u"/etc/os-release"_s);
     QString id;
     if (osRelease.open(QIODevice::ReadOnly)) {

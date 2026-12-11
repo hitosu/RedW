@@ -6,11 +6,12 @@
 /// guide, issues, changelog, licences).
 namespace red::ui::links {
 
-inline const QString kGuide = QStringLiteral("https://github.com/keshavbhatt/red/blob/master/GUIDE.md");
-inline const QString kContact = QStringLiteral("mailto:connect@ktechpit.com");
-inline const QString kIssues = QStringLiteral("https://github.com/keshavbhatt/red/issues");
-inline const QString kLicences = QStringLiteral("https://github.com/keshavbhatt/red/blob/master/LICENSING.md");
+// RedW-port: the port's repository; no contact email (its UI is removed). port/PORT.md
+inline const QString kGuide = QStringLiteral("https://github.com/hitosu/RedW/blob/master/GUIDE.md");
+inline const QString kContact;
+inline const QString kIssues = QStringLiteral("https://github.com/hitosu/RedW/issues");
+inline const QString kLicences = QStringLiteral("https://github.com/hitosu/RedW/blob/master/LICENSING.md");
 inline const QString kChangelog =
-    QStringLiteral("https://github.com/keshavbhatt/red/blob/master/CHANGELOG.md");
+    QStringLiteral("https://github.com/hitosu/RedW/blob/master/CHANGELOG.md");
 
 } // namespace red::ui::links
