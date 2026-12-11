@@ -101,6 +101,14 @@ port/windows/build.sh run        # + start it
 port/windows/build.sh all        # build, test, deploy
 ```
 
+`build.sh portable` makes `C:\dev\RedW\RedW-<ver>-portable-x64.zip`; `build.sh installer` also
+makes `RedW-<ver>-setup-x64.exe` from the same staging folder (`port/windows/installer.iss`,
+Inno Setup 6, found via `REDW_ISCC`, PATH, Program Files or `C:\dev\InnoSetup6`). The
+installer is per-user (`%LOCALAPPDATA%\Programs\RedW`, `PrivilegesRequired=lowest`) and keeps
+the portable layout (`portable.txt`, data in `data\`), since that folder is user-writable;
+its AppId GUID must never change (upgrades and uninstall key off it). `red.ico` is packed
+from upstream's PNGs by `port/windows/make-ico.py` and embedded via `port/windows/red.rc`.
+
 The source is mirrored to `C:\dev\RedW\src` (MSVC cannot use `\\wsl.localhost` paths);
 edit in WSL, never in the mirror. CI: `.github/workflows/redw-windows.yml`.
 

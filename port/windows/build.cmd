@@ -3,7 +3,8 @@ rem SPDX-FileCopyrightText: 2026 RedW contributors
 rem SPDX-License-Identifier: GPL-3.0-or-later
 rem
 rem Native Windows build of RedW. From WSL use port/windows/build.sh instead.
-rem   build.cmd [configure^|build^|test^|test-gui^|deploy^|portable^|run^|all^|clean]   (default: build)
+rem   build.cmd [configure^|build^|test^|test-gui^|deploy^|portable^|installer^|run^|all^|clean]   (default: build)
+rem   installer: also <root>\RedW-<version>-setup-x64.exe (Inno Setup 6, per-user install).
 rem   portable: <root>\RedW-<version>-portable-x64.zip, self-contained (VC runtime, ffmpeg,
 rem   yt-dlp, QuickJS; settings and data in a data\ folder next to red.exe).
 rem Expects this file at <root>\src\port\windows\; uses <root>\build and <root>\deploy.
@@ -51,6 +52,7 @@ if "%STEP%"=="test-gui"  ( call :build && call :testgui & exit /b !errorlevel! )
 if "%STEP%"=="deploy"    ( call :build && call :deploy & exit /b !errorlevel! )
 if "%STEP%"=="run"       ( call :build && call :deploy && start "" "%DEPLOY%\red.exe" & exit /b !errorlevel! )
 if "%STEP%"=="portable"  ( call :build && call :deploy && call :portable & exit /b !errorlevel! )
+if "%STEP%"=="installer" ( call :build && call :deploy && call :portable && call :installer & exit /b !errorlevel! )
 if "%STEP%"=="all"       ( call :build && call :test && call :deploy & exit /b !errorlevel! )
 echo unknown step: %STEP%
 exit /b 2
@@ -103,4 +105,18 @@ echo This file makes RedW portable: settings and data live in the data folder ne
 if exist "%ZIP%" del "%ZIP%"
 "%SystemRoot%\System32\tar.exe" -a -c -f "%ZIP%" -C "%ROOT%\portable" RedW || exit /b 1
 echo portable package: %ZIP%
+exit /b 0
+
+:installer
+rem Inno Setup 6: REDW_ISCC, PATH, the usual install dirs, or C:\dev\InnoSetup6.
+if not defined REDW_ISCC for %%P in (ISCC.exe) do if not "%%~$PATH:P"=="" set "REDW_ISCC=%%~$PATH:P"
+for %%D in ("%ProgramFiles(x86)%\Inno Setup 6" "%ProgramFiles%\Inno Setup 6" "%LOCALAPPDATA%\Programs\Inno Setup 6" "C:\dev\InnoSetup6") do (
+    if not defined REDW_ISCC if exist "%%~D\ISCC.exe" set "REDW_ISCC=%%~D\ISCC.exe"
+)
+if not defined REDW_ISCC (
+    echo build.cmd: Inno Setup 6 not found ^(winget install JRSoftware.InnoSetup, or set REDW_ISCC^)
+    exit /b 1
+)
+"%REDW_ISCC%" /Q "/DAppVersion=%VERSION%" "/DSourceDir=%STAGE%" "/DOutputDir=%ROOT%" "%SRC%\port\windows\installer.iss" || exit /b 1
+echo installer: %ROOT%\RedW-%VERSION%-setup-x64.exe
 exit /b 0

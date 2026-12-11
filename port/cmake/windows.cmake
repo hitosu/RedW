@@ -20,6 +20,9 @@ if(RED_BUILD_TESTS)
     configure_file("${REDW_PORT_DIR}/tests/BLACKLIST" "${CMAKE_BINARY_DIR}/BLACKLIST" COPYONLY)
 endif()
 
+# The exe icon (red.ico is packed from upstream's PNGs by port/windows/make-ico.py).
+target_sources(red PRIVATE "${REDW_PORT_DIR}/windows/red.rc")
+
 foreach(_backend IN LISTS REDW_WIN_BACKENDS)
     redw_drop_sources(red_platform "(^|/)${_backend}_generic\\.cpp$")
     target_sources(red_platform PRIVATE

@@ -74,20 +74,30 @@ jobs:
           REDW_QT: C:\Qt\${{ env.QT_VERSION }}\msvc2022_64
         run: call port\windows\build.cmd test-gui
 
-      - name: Portable package
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --no-progress -y
+          }
+
+      - name: Portable package and installer
         shell: cmd
         env:
           REDW_QT: C:\Qt\${{ env.QT_VERSION }}\msvc2022_64
         run: |
-          call port\windows\build.cmd portable || exit /b 1
+          call port\windows\build.cmd installer || exit /b 1
           rem build.cmd writes next to the checkout; artifacts must come from inside it.
           copy /y ..\RedW-*-portable-x64.zip . || exit /b 1
+          copy /y ..\RedW-*-setup-x64.exe . || exit /b 1
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: RedW-${{ steps.version.outputs.version }}-portable-x64
-          path: RedW-*-portable-x64.zip
+          name: RedW-${{ steps.version.outputs.version }}-windows-x64
+          path: |
+            RedW-*-portable-x64.zip
+            RedW-*-setup-x64.exe
           if-no-files-found: error
 
       - name: Release (new version on master only)
@@ -95,6 +105,8 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          # The checkout also has an "upstream" remote; without this gh may pick it.
+          GH_REPO: ${{ github.repository }}
           TAG: ${{ steps.version.outputs.tag }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
@@ -112,8 +124,12 @@ jobs:
             fi
             echo "Upstream changes in Red $red: https://github.com/keshavbhatt/red/blob/master/CHANGELOG.md"
             echo
-            echo "**Portable:** unzip anywhere and run \`RedW\\red.exe\`. Settings, sign-in and the bundled"
-            echo "download tools live in \`RedW\\data\`. Nothing needs installing."
+            echo "**Installer** (\`RedW-$VERSION-setup-x64.exe\`): installs for the current user, no admin"
+            echo "rights needed, with a Start menu shortcut; uninstall from Settings > Apps."
+            echo
+            echo "**Portable** (\`RedW-$VERSION-portable-x64.zip\`): unzip anywhere and run \`RedW\\red.exe\`."
+            echo
+            echo "Both are self-contained: settings, sign-in and the bundled download tools live in"
+            echo "\`data\` next to \`red.exe\`, and nothing else needs installing."
           } > notes.md
-          zip=$(ls RedW-*-portable-x64.zip)
-          gh release create "$TAG" "$zip" --target "$GITHUB_SHA" --title "RedW $VERSION" --notes-file notes.md
+          gh release create "$TAG" RedW-*-setup-x64.exe RedW-*-portable-x64.zip --target "$GITHUB_SHA" --title "RedW $VERSION" --notes-file notes.md

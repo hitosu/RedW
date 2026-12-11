@@ -13,14 +13,30 @@
 </p>
 
 > RedW is a community fork of Red by Keshav Bhatt (Ktechpit) that builds and runs on
-> Windows. It follows upstream closely. It has no accounts, plans or limits. It is not an
-> official Ktechpit build: please report RedW problems here, not upstream.
+> Windows. It follows upstream closely. It is not an official Ktechpit build: please report
+> RedW problems here, not upstream.
+
+## Download
+
+Get the latest build from [Releases](https://github.com/hitosu/RedW/releases) (Windows 10
+1809 or newer, x64):
+
+- **`RedW-<version>-setup-x64.exe`**: run it and follow the steps. It installs for your user
+  only (no administrator rights), adds RedW to the Start menu, and can be removed from
+  Settings → Apps.
+- **`RedW-<version>-portable-x64.zip`**: unzip anywhere (a USB stick works) and run
+  `RedW\red.exe`.
+
+Both include everything RedW needs; nothing else has to be installed. Settings, your
+YouTube sign-in and the download tools are kept in the `data` folder next to `red.exe`.
+Downloads go to `Downloads\Red` (changeable in Settings). **More → Update components…** keeps the
+download tools current.
 
 ## Status
 
-Work in progress. There is no Windows release yet; build it from source (below). The first
-builds use no-op stand-ins for the Linux desktop integration (media controls, taskbar
-progress, notifications, keeping the screen awake); native Windows versions are on the way.
+Work in progress. Browsing, TV and Music modes and downloads work. Desktop integration still
+uses no-op stand-ins for the Linux pieces (media controls, taskbar progress, notifications,
+keeping the screen awake); native Windows versions are on the way.
 Progress is tracked in [port/PORT.md](port/PORT.md#status-and-roadmap).
 
 ## Features
@@ -48,10 +64,17 @@ Progress is tracked in [port/PORT.md](port/PORT.md#status-and-roadmap).
 - The download engine sets itself up on first use and keeps itself updated.
 
 **Desktop integration**
-- Media keys and desktop media controls (MPRIS), tray icon with playback controls, keeps the
-  screen awake while playing, mini player (Ctrl+Shift+M), single instance with
-  `red <youtube-link>` and `red --download <link>`.
+- Media keys and desktop media controls (on Windows: the system media overlay, in progress),
+  tray icon with playback controls, keeps the screen awake while playing, mini player
+  (Ctrl+Shift+M), single instance with `red <youtube-link>` and `red --download <link>`.
 
+**RedW on Windows**
+- Self-contained: the download engine, its JavaScript runtime and the media converter come
+  with it; there is nothing else to install.
+- Portable: everything RedW stores stays in its own `data` folder; delete the folder and it
+  is gone.
+- **More → Update components…** updates the download engine, its JavaScript runtime and the
+  media converter in place, checksum-verified.
 ## Screenshots
 
 <table>
@@ -65,48 +88,56 @@ Progress is tracked in [port/PORT.md](port/PORT.md#status-and-roadmap).
   </tr>
 </table>
 
-On Windows, desktop media controls go through the system media overlay instead of MPRIS
-(in progress).
+## Privacy
 
-## Screenshots
+RedW sends no telemetry, usage statistics or crash reports, and has no install or device ID.
+Bug reports leave your machine only when you file them yourself, in your browser. Besides
+YouTube and Google, it talks to:
 
-<table>
-  <tr>
-    <td width="50%"><img src="screenshots/01-tv.png" alt="TV mode"></td>
-    <td width="50%"><img src="screenshots/02-downloads.png" alt="Downloads panel beside the page"></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="screenshots/03-download-dialog.png" alt="Download dialog"></td>
-    <td width="50%"><img src="screenshots/04-blocking.png" alt="Blocking settings"></td>
-  </tr>
-</table>
+| Service | Why | When | Turn off |
+|---------|-----|------|----------|
+| SponsorBlock (`sponsor.ajay.app`) | sponsor segments | each video; sends only a 4-character hash prefix of the video ID | Settings → Blocking → *Skip sponsored segments with SponsorBlock* |
+| Return YouTube Dislike (`returnyoutubedislikeapi.com`) | dislike counts | each video; sends the video ID | Settings → Blocking → *Show dislike counts* |
+| GitHub | download tool updates | at most daily, and when you use *Update components…* | Settings → Downloads → *Keep the download engine up to date automatically* |
 
 ## Building on Windows
 
 You need:
 
 - Visual Studio 2022 (or its Build Tools) with *Desktop development with C++*.
-- Qt 6.11 or newer for `msvc2022_64` with the `qtwebengine`, `qtwebchannel` and
-  `qtpositioning` modules, under `C:\Qt` (or point `REDW_QT` at the kit). One way:
+- Python 3 (only to fetch Qt and the bundled tools at build time; RedW itself never needs it).
+- Qt 6.11 for `msvc2022_64` with Qt WebEngine, WebChannel and Positioning. Qt's online
+  repository changed its layout in 6.11 and aqtinstall cannot read it yet, so use the port's
+  fetcher (no Qt account needed; checksums verified):
 
   ```bat
-  py -m pip install aqtinstall
-  py -m aqt install-qt windows desktop 6.11.0 win64_msvc2022_64 -m qtwebengine qtwebchannel qtpositioning -O C:\Qt
+  py -3 port\windows\fetch-qt.py --version 6.11.3 --root C:\dev\Qt
   ```
+
+  `build.cmd` looks in `C:\dev\Qt` and `C:\Qt`; set `REDW_QT` to use another kit.
+- For the installer only: Inno Setup 6 (`winget install JRSoftware.InnoSetup`).
 
 Then, from a checkout on a Windows drive:
 
 ```bat
-port\windows\build.cmd all      &rem build, unit tests, windeployqt into ..\deploy
-port\windows\build.cmd run      &rem build, deploy and start
+port\windows\build.cmd all        &rem build, unit tests, windeployqt into ..\deploy
+port\windows\build.cmd run        &rem build, deploy and start
+port\windows\build.cmd test-gui   &rem GUI tests
+port\windows\build.cmd portable   &rem ..\RedW-<version>-portable-x64.zip
+port\windows\build.cmd installer  &rem the zip and ..\RedW-<version>-setup-x64.exe
 ```
 
-From WSL, `port/windows/build.sh [build|test|deploy|run|all]` mirrors the tree to
-`C:\dev\RedW` and runs the same script there.
+From WSL, `port/windows/build.sh <step>` mirrors the tree to `C:\dev\RedW\src` and runs the
+same script there.
 
-Downloads need ffmpeg; Red tells you if it is missing. `build.cmd portable` makes a
-self-contained zip (yt-dlp, QuickJS and FFmpeg included); **More → Update components…** updates
-those tools in place, in the portable folder or a normal install.
+## Releases
+
+Every push to `master` is built and tested by GitHub Actions
+(`.github/workflows/redw-windows.yml`). The version is upstream's version plus a port revision
+(`10.4.1-1`: Red 10.4.1, `port/VERSION` = 1). When a push brings a version that has no
+release yet (an upstream update, or a bump of `port/VERSION`), the workflow tags
+`redw-v<version>` and publishes the installer and the portable zip, with the newest section of
+[port/CHANGELOG.md](port/CHANGELOG.md) as the notes.
 
 ## How the port works
 

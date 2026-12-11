@@ -1,0 +1,4 @@
+// SPDX-FileCopyrightText: 2026 RedW contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+// RedW port: the application icon of red.exe (Explorer, taskbar, shortcuts).
+IDI_ICON1 ICON "red.ico"

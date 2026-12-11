@@ -9,11 +9,13 @@ a release (a new upstream version, or a bump of `port/VERSION`).
 First Windows release.
 
 - Builds and runs on Windows (MSVC, Qt 6.11.3).
+- Installer: per-user setup (no admin rights) with a Start menu shortcut and an uninstaller;
+  installs the same self-contained package.
 - Portable package: unzip and run; settings, sign-in and data stay in `data\` next to
-  `red.exe`. Bundles the Visual C++ runtime, the download engine (yt-dlp), its
-  JavaScript runtime (QuickJS) and the media converter (FFmpeg).
-- "Update components…" in the More menu updates yt-dlp, QuickJS and FFmpeg in place.
-- No accounts, plans or download limits; no Ktechpit services.
+  `red.exe`. Bundles the Visual C++ runtime, the download engine, its JavaScript runtime
+  and the media converter.
+- "Update components…" in the More menu updates the download engine, its JavaScript
+  runtime and the media converter in place.
 - Fix: signed-in downloads could not read the YouTube cookies on Windows.
 - Security: only web and mail links are handed to Windows (no other link types), and
-  QuickJS downloads are checked against their SHA-256 checksum.
+  JavaScript runtime downloads are checked against their SHA-256 checksum.
