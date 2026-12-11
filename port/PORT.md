@@ -13,7 +13,7 @@ this file is about keeping those merges cheap.
 
 `master` = upstream `master` + port commits + merge commits. Never rebase it (merges keep
 upstream's history intact, so `git merge-base` always finds the last synced upstream commit).
-Do not push upstream's `v*` tags to `origin`: they trigger upstream's release workflows.
+Do not push upstream's `v*` tags to `origin` (RedW releases are tagged `redw-v*`).
 
 ## The rules
 
@@ -153,6 +153,9 @@ own app ID / settings location if needed, yt-dlp/ffmpeg discovery on Windows
 
 ## Upstream workflows
 
-Upstream's `snap.yml`, `appimage.yml`, `release.yml` are kept (deleting them would be a
-merge conflict each time they change) but should be **disabled in the GitHub Actions UI** of
-`origin`: they need Ktechpit's secrets and publish Linux packages.
+Upstream's workflows (`snap.yml`, `appimage.yml`, `release.yml`, and any it adds later)
+build and publish Linux packages, so the port removes them: `redw_module_paths`
+(`port/scripts/lib.sh`) lists every `.github/workflows/*` not named `redw-*`, so
+`strip-module.sh` deletes them during `sync-upstream.sh` like the licensing module, and
+`check.sh` fails if one is present. A modify/delete conflict on one of them resolves by
+deleting it.

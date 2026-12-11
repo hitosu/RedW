@@ -78,13 +78,16 @@ jobs:
         shell: cmd
         env:
           REDW_QT: C:\Qt\${{ env.QT_VERSION }}\msvc2022_64
-        run: call port\windows\build.cmd portable
+        run: |
+          call port\windows\build.cmd portable || exit /b 1
+          rem build.cmd writes next to the checkout; artifacts must come from inside it.
+          copy /y ..\RedW-*-portable-x64.zip . || exit /b 1
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: RedW-${{ steps.version.outputs.version }}-portable-x64
-          path: ${{ github.workspace }}\..\RedW-*-portable-x64.zip
+          path: RedW-*-portable-x64.zip
           if-no-files-found: error
 
       - name: Release (new version on master only)
@@ -112,5 +115,5 @@ jobs:
             echo "**Portable:** unzip anywhere and run \`RedW\\red.exe\`. Settings, sign-in and the bundled"
             echo "download tools live in \`RedW\\data\`. Nothing needs installing."
           } > notes.md
-          zip=$(ls ../RedW-*-portable-x64.zip)
+          zip=$(ls RedW-*-portable-x64.zip)
           gh release create "$TAG" "$zip" --target "$GITHUB_SHA" --title "RedW $VERSION" --notes-file notes.md

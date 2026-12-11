@@ -41,7 +41,7 @@ else
     base=$(git merge-base HEAD upstream/master)
 fi
 module_re=$(redw_module_paths | sed 's/[.]/\\./g' | paste -sd'|')
-owned_re='^(port/|\.claude/|\.github/workflows/redw-|\.gitattributes$|README\.md$)'
+owned_re='^(port/|\.claude/|\.github/workflows/|\.gitattributes$|README\.md$)' # upstream workflows are stripped (lib.sh)
 mapfile -t expected < <(grep -vE '^\s*(#|$)' port/upstream-edits.txt)
 mapfile -t actual < <(git diff --name-only "$base" -- . \
     | grep -vE "$owned_re" | grep -vE "^($module_re)(/|$)" | sort -u)

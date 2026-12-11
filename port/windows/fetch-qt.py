@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 RedW contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Installs a Qt kit for RedW from Qt's public online repository, no Qt account needed.
+r"""Installs a Qt kit for RedW from Qt's public online repository, no Qt account needed.
 
 aqtinstall 3.3.0 (and so jurplel/install-qt-action) cannot read the per-arch repository
 layout Qt uses since 6.11, so this does the same job for the few packages RedW needs:
 qtbase & co., Qt WebChannel, Qt Positioning, and Qt WebEngine (an "extension" since 6.8).
-Archives are checked against the repository's SHA-1 files and unpacked with tar
-(Windows' bsdtar reads 7z).
+Archives are checked against the repository's SHA-1 files and unpacked with 7-Zip when
+it is installed (GitHub's runners have it), else with Windows' own tar.exe: its bsdtar
+reads 7z, but the one in Windows Server 2022 has no LZMA codec.
 
     python fetch-qt.py [--version 6.11.3] [--arch msvc2022_64] [--root C:\dev\Qt]
 
@@ -17,6 +18,7 @@ Downloads are cached in <root>\_downloads\<version>.
 import argparse
 import hashlib
 import os
+import shutil
 import subprocess
 import sys
 import urllib.request
@@ -26,6 +28,19 @@ REPO = "https://download.qt.io/online/qtsdkrepository/windows_x86"
 ADDONS = ["qtwebchannel", "qtpositioning"]
 EXTENSIONS = ["qtwebengine"]
 SKIP_ARCHIVES = ("debug-symbols", "qtdoc")
+
+
+def extractor():
+    """7-Zip if present, else System32\\tar.exe (never a tar from PATH, e.g. Git's GNU tar)."""
+    candidates = [shutil.which("7z")] + [
+        os.path.join(os.environ.get(var, ""), "7-Zip", "7z.exe")
+        for var in ("ProgramFiles", "ProgramW6432")
+    ]
+    for exe in candidates:
+        if exe and os.path.isfile(exe):
+            return lambda path, target: [exe, "x", "-y", "-bso0", "-bsp0", f"-o{target}", path]
+    tar = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "tar.exe")
+    return lambda path, target: [tar, "-xf", path, "-C", target]
 
 
 def get(url):
@@ -117,12 +132,13 @@ def main():
         pk = packages(base)
         archives += fetch(base, pk, resolve(pk, [f"extensions.{ext}.{v}.{suffix}"], suffix), cache)
 
+    command = extractor()
     for path in archives:
         name = os.path.basename(path)
         # d3dcompiler / opengl32sw ship as bare DLLs; they belong in bin\.
         target = os.path.join(kit, "bin") if ("d3dcompiler" in name or "opengl32sw" in name) else kit
         os.makedirs(target, exist_ok=True)
-        subprocess.run(["tar", "-xf", path, "-C", target], check=True)
+        subprocess.run(command(path, target), check=True)
         print("unpacked", name, flush=True)
 
     print(f"Qt {args.version} {args.arch}: {kit}")

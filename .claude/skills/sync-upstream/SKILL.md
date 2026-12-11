@@ -10,7 +10,7 @@ Read `port/PORT.md` first: it holds the rules this procedure relies on.
 1. **Start clean.** `git status` must be clean on `master`. If not, stop and ask.
 2. **Merge without committing:** run `port/scripts/sync-upstream.sh` (optionally with a tag,
    e.g. `v10.5.0`). It fetches, prints the incoming commits and the hot-spot diff, merges with
-   `--no-commit`, re-strips the licensing module, lists conflicts and runs `check.sh`.
+   `--no-commit`, re-strips the licensing module and upstream's Linux workflows (`.github/workflows/*` except `redw-*`), lists conflicts and runs `check.sh`.
 3. **Read the hot-spot report** before resolving anything:
    - changed `src/platform/*.h` interface → the Windows backend in `port/platform/windows/`
      must follow it;

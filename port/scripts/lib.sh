@@ -12,7 +12,10 @@ redw_root() { git rev-parse --show-toplevel; }
 # are read from upstream's REUSE.toml (the LicenseRef-Ktechpit-Licensing-Module
 # annotation), so paths upstream adds to the module are picked up on the next
 # merge; unioned with the paths known when the port was made, in case the
-# REUSE.toml format changes.
+# REUSE.toml format changes. Also every upstream GitHub workflow (anything in
+# .github/workflows not named redw-*): they build and publish the Linux snap and
+# AppImage, which mean nothing for the Windows port, so a merge that brings a new
+# one strips it too.
 redw_module_paths() {
     local root; root=$(redw_root)
     {
@@ -32,6 +35,10 @@ redw_module_paths() {
                 /SPDX-License-Identifier/ && /LicenseRef-Ktechpit-Licensing-Module/ { printf "%s", paths }
             ' "$root/REUSE.toml"
         fi
+        local wf
+        for wf in "$root"/.github/workflows/*; do
+            [[ -f "$wf" && "$(basename "$wf")" != redw-* ]] && echo ".github/workflows/$(basename "$wf")"
+        done
         cat <<'EOF'
 src/modules/AccountAndLicense
 src/core/licensing

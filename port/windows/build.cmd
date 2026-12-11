@@ -101,6 +101,6 @@ xcopy /e /i /q /y "%ROOT%\deps\licenses" "%STAGE%\licenses" >nul || exit /b 1
 copy /y "%SRC%\LICENSE" "%STAGE%\licenses\RedW-GPL-3.0.txt" >nul
 echo This file makes RedW portable: settings and data live in the data folder next to red.exe.> "%STAGE%\portable.txt"
 if exist "%ZIP%" del "%ZIP%"
-tar -a -c -f "%ZIP%" -C "%ROOT%\portable" RedW || exit /b 1
+"%SystemRoot%\System32\tar.exe" -a -c -f "%ZIP%" -C "%ROOT%\portable" RedW || exit /b 1
 echo portable package: %ZIP%
 exit /b 0
