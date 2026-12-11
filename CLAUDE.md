@@ -1,5 +1,9 @@
 # Red — project instructions
 
+> **RedW-port:** this checkout is **RedW**, a Windows port of Red, not upstream. Read
+> `port/PORT.md` first; its rules win over the upstream rules below where they disagree
+> (remotes, licensing module, where port code goes, how to merge upstream).
+
 Red is an open-source YouTube desktop client (Qt 6.11, C++20, CMake). Read `DOCS/` for the
 feature contract (FEATURES), design (DESIGN), decisions (DECISIONS, ADRs) and progress log.
 The public repository github.com/keshavbhatt/red is the only remote (`master`: Red 10,
