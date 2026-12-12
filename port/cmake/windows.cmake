@@ -11,8 +11,21 @@
 #   ...
 
 set(REDW_WIN_BACKENDS
-    # (none yet: the minimal port runs on the generic stubs)
+    screen_inhibitor
+    file_manager
+    mpris_service
+    taskbar_progress
+    crash_handler
+    gpu_stderr_watch
 )
+# Toast notifications: returned by createPlatformNotifier() (src/platform/notifier_factory.cpp).
+target_sources(red_platform PRIVATE
+    "${REDW_PORT_DIR}/platform/windows/toast_notifier.h"
+    "${REDW_PORT_DIR}/platform/windows/toast_notifier.cpp")
+# port/platform, not port/: port/VERSION would shadow <version> on a case-insensitive disk.
+target_include_directories(red_platform PRIVATE "${REDW_PORT_DIR}/platform")
+# Libraries the backends above need.
+target_link_libraries(red_platform PRIVATE shell32 ole32 windowsapp dbghelp)
 
 # Qt Test reads BLACKLIST from the test binary's directory: known Windows-only
 # fixture failures (see the file for each reason).
@@ -22,6 +35,15 @@ endif()
 
 # The exe icon (red.ico is packed from upstream's PNGs by port/windows/make-ico.py).
 target_sources(red PRIVATE "${REDW_PORT_DIR}/windows/red.rc")
+
+# The version resource: <upstream version>-<port/VERSION>, e.g. 10.4.1-2 (10,4,1,2).
+file(READ "${REDW_PORT_DIR}/VERSION" _redw_port_rev)
+string(STRIP "${_redw_port_rev}" _redw_port_rev)
+set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${REDW_PORT_DIR}/VERSION")
+set(REDW_VERSION "${PROJECT_VERSION}-${_redw_port_rev}")
+set(REDW_RC_VERSION "${PROJECT_VERSION_MAJOR},${PROJECT_VERSION_MINOR},${PROJECT_VERSION_PATCH},${_redw_port_rev}")
+configure_file("${REDW_PORT_DIR}/windows/version.rc.in" "${CMAKE_BINARY_DIR}/redw_version.rc" @ONLY)
+target_sources(red PRIVATE "${CMAKE_BINARY_DIR}/redw_version.rc")
 
 foreach(_backend IN LISTS REDW_WIN_BACKENDS)
     redw_drop_sources(red_platform "(^|/)${_backend}_generic\\.cpp$")

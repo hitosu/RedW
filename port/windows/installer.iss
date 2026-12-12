@@ -60,6 +60,12 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[Registry]
+; Windows shows toasts from an unpackaged app only under an AppUserModelID it knows; RedW
+; registers this key itself on start (port/platform/windows/toast_notifier.h). The installer
+; owns it too, so uninstalling removes it.
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\RedW"; ValueType: string; ValueName: "DisplayName"; ValueData: "RedW"; Flags: uninsdeletekey
+
 [Icons]
 Name: "{autoprograms}\RedW"; Filename: "{app}\red.exe"; Comment: "YouTube desktop client"
 Name: "{autodesktop}\RedW"; Filename: "{app}\red.exe"; Tasks: desktopicon

@@ -1,5 +1,6 @@
 #include "web/permission_controller.h"
 
+#include "core/youtube_url.h" // RedW-port: clipboard reads for YouTube pages only
 #include "web/logging.h"
 
 #include <QCoreApplication>
@@ -145,6 +146,13 @@ int PermissionController::resetAll()
 void PermissionController::handle(QWebEnginePermission permission)
 {
     const PermissionType type = permission.permissionType();
+    // RedW-port: reading the clipboard is granted to YouTube's own pages only, not to any
+    // other site a link leads to (port security audit).
+    if (type == PermissionType::ClipboardReadWrite && !core::isYouTubeHost(permission.origin().host())) {
+        qCInfo(lcWeb) << "permission denied by policy:" << type << permission.origin();
+        permission.deny();
+        return;
+    }
     switch (decide(type)) {
     case Decision::Grant:
         qCInfo(lcWeb) << "permission granted by policy:" << type << permission.origin();

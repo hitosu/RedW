@@ -40,10 +40,10 @@ a portable copy; the `data` folder (settings, sign-in, download tools) is kept.
 
 ## Status
 
-Work in progress. Browsing, TV and Music modes and downloads work. Desktop integration still
-uses no-op stand-ins for the Linux pieces (media controls, taskbar progress, notifications,
-keeping the screen awake); native Windows versions are on the way.
-Progress is tracked in [port/PORT.md](port/PORT.md#status-and-roadmap).
+Browsing, TV and Music modes and downloads work, and so does the Windows desktop integration:
+media keys and the Windows media overlay, notifications with *Show in folder*, the screen kept
+awake while a video plays, playback progress on the taskbar button, and crash reports for bug
+reports. Details are in [port/PORT.md](port/PORT.md#status-and-roadmap).
 
 ## Features
 
@@ -70,7 +70,7 @@ Progress is tracked in [port/PORT.md](port/PORT.md#status-and-roadmap).
 - The download engine sets itself up on first use and keeps itself updated.
 
 **Desktop integration**
-- Media keys and desktop media controls (on Windows: the system media overlay, in progress),
+- Media keys and desktop media controls (on Windows: the system media overlay),
   tray icon with playback controls, keeps the screen awake while playing, mini player
   (Ctrl+Shift+M), single instance with `red <youtube-link>` and `red --download <link>`.
 

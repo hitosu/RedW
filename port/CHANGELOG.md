@@ -4,6 +4,20 @@ Changes of the Windows port itself. Upstream's changes are in `CHANGELOG.md`. Th
 section becomes the release notes when `.github/workflows/redw-windows.yml` publishes
 a release (a new upstream version, or a bump of `port/VERSION`).
 
+## 10.4.1-3
+
+- Media keys and the Windows media overlay: title, channel, artwork, play/pause, next and
+  previous, and the playback position.
+- Windows notifications, with *Show in folder*, when a download finishes.
+- The screen stays on while a video plays (on by default; Settings, "Keep the screen awake while a video plays").
+- Optional playback progress on the taskbar button.
+- *Show in folder* opens Explorer with the file selected.
+- A crash leaves a report for the next start's Diagnostics and bug report.
+- When the graphics driver keeps losing its context, the app turns off hardware video decoding, then hardware acceleration, and restarts, as on Linux.
+- Diagnostics show whether RedW was installed or is portable.
+- red.exe carries a version resource (shown in Explorer's file properties).
+- Security: only YouTube's own pages may read the clipboard.
+
 ## 10.4.1-2
 
 - Minimal installer and portable package: the same app at about half the size, without the

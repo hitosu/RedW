@@ -71,6 +71,14 @@ QString writableLocation(QStandardPaths::StandardLocation type)
     return QStandardPaths::writableLocation(type);
 }
 
+QString packageType()
+{
+    if (!exeDir().isEmpty() && QFileInfo::exists(exeDir() + u"/unins000.exe"_s)) {
+        return u"RedW installer (per-user)"_s;
+    }
+    return isPortable() ? u"RedW portable"_s : u"native"_s;
+}
+
 void preparePortable()
 {
     if (!isPortable()) {

@@ -46,7 +46,11 @@ QString packageType()
     if (qEnvironmentVariableIsSet("APPIMAGE")) {
         return u"AppImage"_s;
     }
+#ifdef Q_OS_WIN
+    return redw::packageType(); // RedW-port: installer / portable (port/src/redw/paths.h)
+#else
     return u"native"_s;
+#endif
 }
 
 } // namespace red::platform

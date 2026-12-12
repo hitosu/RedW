@@ -167,6 +167,12 @@ void Application::applyChromiumFlags()
     if (qEnvironmentVariableIsSet("SNAP")) {
         ours << u"--no-sandbox"_s;
     }
+#ifdef Q_OS_WIN
+    // RedW-port: Chromium on Windows logs nowhere unless told to; the GPU context-loss
+    // watch (GpuStderrWatch) reads its warnings and errors from stderr. The GPU runs in
+    // the browser process here, whose stderr is the watch's pipe.
+    ours << u"--enable-logging=stderr"_s << u"--log-level=1"_s;
+#endif
     const double scale = m_settings->interfaceScale();
     if (std::abs(scale - 1.0) > 0.001) {
         ours << u"--force-device-scale-factor=%1"_s.arg(scale, 0, 'g', 4);

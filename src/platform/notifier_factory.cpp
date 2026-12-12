@@ -9,6 +9,9 @@
 
 #include <QtEnvironmentVariables>
 #endif
+#ifdef Q_OS_WIN
+#include "windows/toast_notifier.h" // RedW-port: Windows toasts (port/PORT.md)
+#endif
 
 namespace red::platform {
 
@@ -28,6 +31,8 @@ std::unique_ptr<core::INotifier> createPlatformNotifier(QObject* parent)
     }
     qCWarning(lcPlatform) << "no org.freedesktop.Notifications service on the session bus";
     return nullptr;
+#elif defined(Q_OS_WIN) // RedW-port: Windows toasts (port/PORT.md)
+    return windows_::createToastNotifier(parent);
 #else
     Q_UNUSED(parent)
     return nullptr;

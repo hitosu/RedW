@@ -28,5 +28,9 @@ namespace redw {
 /// Call first thing in main(), before any QSettings: sends settings to an INI file
 /// in portable mode. A no-op otherwise.
 void preparePortable();
+/// How this copy was packaged, for Diagnostics and bug reports: "RedW installer
+/// (per-user)" (the installer's uninstaller sits next to red.exe), "RedW portable", or
+/// "native" (a build run from its build or deploy folder).
+[[nodiscard]] QString packageType();
 
 } // namespace redw

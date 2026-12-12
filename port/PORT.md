@@ -168,25 +168,45 @@ dialog at startup (screenshots).
 
 ## Status and roadmap
 
-Phase 1 (minimal): builds on Windows with upstream's generic (no-op) platform stubs.
+Phase 1 (minimal): builds on Windows with upstream's generic (no-op) platform stubs. Done.
 
-Phase 2 (full functions), one backend per file in `port/platform/windows/`, each added to
-`REDW_WIN_BACKENDS` in `port/cmake/windows.cmake`:
+Phase 2 (full functions): one backend per file in `port/platform/windows/`, each named in
+`REDW_WIN_BACKENDS` in `port/cmake/windows.cmake`, which drops upstream's `<name>_generic.cpp`
+and builds `<name>_win.cpp` instead. Done:
 
-| upstream interface (Linux backend)                 | Windows backend                                   | status  |
-|----------------------------------------------------|---------------------------------------------------|---------|
-| `ScreenInhibitor` (D-Bus)                           | `SetThreadExecutionState`                          | todo    |
-| `TaskbarProgress` (Unity launcher D-Bus)            | `ITaskbarList3`                                    | todo    |
-| `MprisService` (MPRIS D-Bus)                        | System Media Transport Controls (WinRT)           | todo    |
-| `file_manager` (xdg portal)                         | `SHOpenFolderAndSelectItems`, `ShellExecute`       | todo    |
-| `createPlatformNotifier` (freedesktop/portal)       | toast notifications (or tray balloon)             | todo    |
-| `crash_handler` (POSIX signals + backtrace)         | `SetUnhandledExceptionFilter` + minidump           | todo    |
-| `GpuStderrWatch` (stderr pipe)                      | same idea with `_pipe`/`_dup2`                     | todo    |
-| `platform_info` (packageType etc.)                  | report "windows" / installer type                 | check   |
+| upstream interface (Linux backend)           | Windows backend                                                                 | test |
+|----------------------------------------------|---------------------------------------------------------------------------------|------|
+| `ScreenInhibitor` (D-Bus)                    | power request (`PowerCreateRequest`, display + system), `SetThreadExecutionState` fallback | `tst_windows_platform` |
+| `TaskbarProgress` (Unity launcher D-Bus)     | `ITaskbarList3` on the main window (looked up per call)                          | `tst_windows_taskbar` (GUI) |
+| `MprisService` (MPRIS D-Bus)                 | System Media Transport Controls through a `MediaPlayer`'s controls (C++/WinRT)   | `tst_windows_media` (GUI) |
+| `file_manager` (xdg portal)                  | `SHOpenFolderAndSelectItems`; web/mail links only                                 | `tst_windows_reveal` (GUI) |
+| `createPlatformNotifier` (freedesktop/portal)| toasts (`toast_notifier.*`, one marked line in `notifier_factory.cpp`)          | `tst_windows_toast` (GUI) |
+| `crash_handler` (POSIX signals + backtrace)  | `SetUnhandledExceptionFilter`, SIGABRT, CRT handlers; text report + minidump     | `tst_windows_crash` |
+| `GpuStderrWatch` (stderr pipe)               | pipe on fd 2 and `STD_ERROR_HANDLE`, reader thread                               | `tst_windows_gpu_watch` |
+| `platform_info` (packageType)                | `redw::packageType()`: installer / portable / native                            | `tst_windows_platform` |
 
-Phase 3 (shipping): app icon and version resource (`.rc`), installer (Inno Setup or MSIX),
-own app ID / settings location if needed, yt-dlp/ffmpeg discovery on Windows
-(`engine_manager.cpp` already has a `Q_OS_WIN` branch), CI release artifacts.
+Notes:
+- Media controls: an unpackaged app has no window-free SMTC of its own; a
+  `Windows.Media.Playback.MediaPlayer` with its command manager off provides one. Items are
+  published as Music (like Chromium) so the overlay shows the channel under the title. Windows
+  names the app from red.exe's version resource (`port/windows/version.rc.in`, FileDescription
+  "RedW").
+- Notifications: Windows shows toasts from an unpackaged app only under an AppUserModelID it
+  knows. RedW writes `HKCU\Software\Classes\AppUserModelId\RedW` (DisplayName, IconUri =
+  `<cache>\notifications\app-icon.png`) on start; the installer owns the same key so uninstall
+  removes it. `ToastNotifier.Setting()` throws "Element not found" for such an AUMID although
+  toasts show, so only a definite "disabled" turns them off. Clicks arrive through the toast's
+  `Activated` event while RedW runs (no COM activator).
+- GPU watch: Windows pipes do not work with `QSocketNotifier`; a reader thread posts to the GUI
+  thread. On exit the blocking read is cancelled (`CancelSynchronousIo`), since web engine
+  processes may still hold the write end.
+- Crash reports go to `<cache>\last-crash.txt` (read and removed by the next start, shown in
+  Diagnostics and bug reports) and `<cache>\last-crash.dmp`.
+- `port/platform` (not `port/`) is on red_platform's include path: `port/VERSION` would shadow
+  `<version>` on a case-insensitive disk.
+
+Phase 3 (shipping): app icon and version resource, per-user installer, portable and minimal
+packages, CI releases. Done.
 
 ## Upstream workflows
 

@@ -46,7 +46,10 @@ src/web/cookie_exporter.cpp
 src/services/netscape_cookies.cpp
 tests/tst_netscape_cookies.cpp
 src/platform/file_manager_generic.cpp
+src/web/permission_controller.cpp
 # Linux-only text/behaviour replaced on Windows (#ifdef Q_OS_WIN):
 src/core/downloads/engine_spec.cpp
 src/web/user_agent.cpp
+src/platform/platform_info.cpp
+src/platform/notifier_factory.cpp
 # (src/ui/settings_dialog.cpp, listed above, also hides the Wayland-only swipe option.)
