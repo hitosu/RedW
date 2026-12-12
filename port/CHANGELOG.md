@@ -4,6 +4,11 @@ Changes of the Windows port itself. Upstream's changes are in `CHANGELOG.md`. Th
 section becomes the release notes when `.github/workflows/redw-windows.yml` publishes
 a release (a new upstream version, or a bump of `port/VERSION`).
 
+## 10.4.1-5
+
+- Right-click on a video page: "Copy video link" and "Add to watch list" (or "Remove from
+  watch list"), next to the download items.
+
 ## 10.4.1-4
 
 - Watch list in the sidebar: Shift+click a video, or right-click it and choose "Add to watch

@@ -26,6 +26,7 @@ class QMenu;
 class QNetworkAccessManager;
 class QWebEngineNewWindowRequest;
 class QWebEngineView;
+class QWidget;
 
 namespace redw {
 
@@ -146,6 +147,10 @@ private:
 
 /// The web view's link menu: "Add to watch list" / "Remove from watch list" for a video link.
 void addWatchListActions(QMenu* menu, const QUrl& link);
+/// The page menu on a video page (no link under the mouse): "Copy video link" (the window's
+/// own action, Ctrl+Shift+C) and "Add to watch list" / "Remove from watch list" for `page`.
+/// Nothing for a page that is not a single video.
+void addVideoPageActions(QMenu* menu, QWidget* view, const QUrl& page);
 /// Shift+click on a video link (a user-initiated "new window"): added to the list instead.
 /// True when it was taken.
 bool takeIntoWatchList(QWebEngineNewWindowRequest& request);

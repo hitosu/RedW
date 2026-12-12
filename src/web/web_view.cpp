@@ -623,6 +623,7 @@ void WebView::contextMenuEvent(QContextMenuEvent* event)
         menu->addAction(pageAction(QWebEnginePage::CopyImageToClipboard));
     }
     if (!editable && !hasSelection && link.isEmpty()) {
+        redw::addVideoPageActions(menu, this, downloadableUrl()); // RedW-port: copy link, watch list
         menu->addAction(pageAction(QWebEnginePage::Back));
         menu->addAction(pageAction(QWebEnginePage::Forward));
         menu->addAction(pageAction(QWebEnginePage::Reload));

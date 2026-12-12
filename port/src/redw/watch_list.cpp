@@ -6,7 +6,9 @@
 #include "core/youtube_url.h"
 
 #include <QAction>
+#include <QClipboard>
 #include <QCoreApplication>
+#include <QGuiApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -16,6 +18,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QKeySequence>
 #include <QLocale>
 #include <QLoggingCategory>
 #include <QMenu>
@@ -28,6 +31,7 @@
 #include <QUrlQuery>
 #include <QWebEngineNewWindowRequest>
 #include <QWebEngineView>
+#include <QWidget>
 
 #include <algorithm>
 #include <cmath>
@@ -666,6 +670,33 @@ void addWatchListActions(QMenu* menu, const QUrl& link)
     QAction* add = menu->addAction(WatchList::tr("Add to watch list"));
     add->setToolTip(WatchList::tr("Shift+click a video link to add it"));
     QObject::connect(add, &QAction::triggered, &list, [&list, link] { list.add(link); });
+}
+
+void addVideoPageActions(QMenu* menu, QWidget* view, const QUrl& page)
+{
+    if (WatchList::videoIdOf(page).isEmpty()) {
+        return;
+    }
+    // The window's "Copy video link": the canonical link, its shortcut and its "Link copied"
+    // hint. Found by its shortcut, so the upstream action needs no hook of its own.
+    const QKeySequence copyKeys(Qt::CTRL | Qt::SHIFT | Qt::Key_C);
+    QAction* copy = nullptr;
+    for (QAction* a : view->window()->findChildren<QAction*>()) {
+        if (a->shortcut() == copyKeys) {
+            copy = a;
+            break;
+        }
+    }
+    if (copy != nullptr) {
+        menu->addAction(copy);
+    } else {
+        QAction* own = menu->addAction(WatchList::tr("Copy video link"));
+        const QUrl clean = WatchList::cleanUrl(page);
+        QObject::connect(own, &QAction::triggered, menu,
+                         [clean] { QGuiApplication::clipboard()->setText(clean.toString()); });
+    }
+    addWatchListActions(menu, page);
+    menu->addSeparator();
 }
 
 bool takeIntoWatchList(QWebEngineNewWindowRequest& request)
