@@ -6,6 +6,7 @@
 #include "web/logging.h"
 #include "web/popup_window.h"
 #include "web/web_profile.h"
+#include "redw/watch_list.h" // RedW-port: the watch list
 
 #include <QWebEngineNewWindowRequest>
 
@@ -23,6 +24,9 @@ WebPage::WebPage(WebProfile& profile, QObject* parent)
     // navigation whether it stays (Google sign-in) or hands off to the browser.
     connect(this, &QWebEnginePage::newWindowRequested, this, [this](QWebEngineNewWindowRequest& request) {
         const QUrl target = request.requestedUrl();
+        if (redw::takeIntoWatchList(request)) { // RedW-port: Shift+click a video: the watch list
+            return;
+        }
         if (core::isYouTubeMusicHost(target.host())) {
             qCInfo(lcWeb) << "new window for YouTube Music -> main view:" << target;
             Q_EMIT musicUrlRequested(target);

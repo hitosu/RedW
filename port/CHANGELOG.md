@@ -4,6 +4,21 @@ Changes of the Windows port itself. Upstream's changes are in `CHANGELOG.md`. Th
 section becomes the release notes when `.github/workflows/redw-windows.yml` publishes
 a release (a new upstream version, or a bump of `port/VERSION`).
 
+## 10.4.1-4
+
+- Watch list in the sidebar: Shift+click a video, or right-click it and choose "Add to watch
+  list", to keep it for later instead of opening tabs. Click to watch, drag to reorder, × to
+  remove; the videos already opened get a tick. Hovering a video shows its picture, length and
+  upload date beside the list. Nothing leaves the list by itself, and it is kept between starts.
+- Open link (Ctrl+L, or the ⋮ menu): paste a YouTube link copied from a browser, or press
+  "Paste and open", and the video opens in RedW.
+- The Windows media overlay shows the video's picture.
+- Setup's check boxes are no longer cut off on high-resolution screens.
+- The download dialog's button shows a spinner and "Reading video info…" while the video is looked up.
+- Laptops with two graphics chips: video pages no longer flicker when the mouse moves over the
+  window. RedW draws on the high-performance chip; Settings, Advanced, "Graphics chip" picks
+  another one.
+
 ## 10.4.1-3
 
 - Media keys and the Windows media overlay: title, channel, artwork, play/pause, next and

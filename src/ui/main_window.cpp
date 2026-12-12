@@ -40,6 +40,8 @@
 #include "web/web_profile.h"
 #include "web/web_view.h"
 #include "redw/update_components_dialog.h" // RedW-port: "Update components…" (port/PORT.md)
+#include "redw/watch_list.h"                // RedW-port: the watch list
+#include "redw/open_link_bar.h"             // RedW-port: Open link… (Ctrl+L)
 
 #include <QAction>
 #include <QApplication>
@@ -151,6 +153,7 @@ void MainWindow::setupUi()
     setCentralWidget(central);
 
     auto* overflow = m_overflow = new QMenu(this);
+    redw::addOpenLinkAction(overflow, m_webView, m_theme, [this](const QString& url) { openUrl(url); }); // RedW-port
     overflow->addAction(m_actions->downloadUrl);
     overflow->addAction(m_actions->copyLink);
     overflow->addAction(m_actions->fullScreen);
@@ -322,6 +325,7 @@ void MainWindow::connectWebView()
         showAndRaise();
     });
     connect(m_webView, &web::WebView::tvSignal, this, &MainWindow::handleTvSignal);
+    redw::attachWatchList(m_webView, [this](const QUrl& url) { openUrl(url.toString()); }); // RedW-port
     connect(m_webView->page(), &QWebEnginePage::loadingChanged, this,
             [this](const QWebEngineLoadingInfo&) { m_rail->setLoading(m_webView->page()->isLoading()); });
     connect(m_webView->page(), &QWebEnginePage::titleChanged, this, [this](const QString& title) {

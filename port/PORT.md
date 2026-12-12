@@ -118,7 +118,9 @@ system's) and opens Update components in first-run mode (`startSetup()`): once t
 installs what is missing without waiting for a click; a system FFmpeg or JS runtime on PATH is
 used as is. Skipped under `QStandardPaths::isTestModeEnabled()` (tst_smoke). Packaging also
 drops `qtwebengine_devtools_resources.pak` (11 MB; Red never opens DevTools). fetch-deps.py
-sends `GITHUB_TOKEN` to the releases API when set (CI does; unauthenticated is 60 calls/hour). `red.ico` is packed
+sends `GITHUB_TOKEN` to the releases API when set (CI does; unauthenticated is 60 calls/hour).
+Locally it reuses `C:\dev\RedW\deps` for 24 hours after a complete fetch (`deps\fetched.stamp`):
+no network on rebuilds. `--refresh`, `REDW_DEPS_REFRESH=1` or `CI` set always check and fetch. `red.ico` is packed
 from upstream's PNGs by `port/windows/make-ico.py` and embedded via `port/windows/red.rc`.
 
 The source is mirrored to `C:\dev\RedW\src` (MSVC cannot use `\\wsl.localhost` paths);
@@ -200,6 +202,29 @@ Notes:
 - GPU watch: Windows pipes do not work with `QSocketNotifier`; a reader thread posts to the GUI
   thread. On exit the blocking read is cancelled (`CancelSynchronousIo`), since web engine
   processes may still hold the write end.
+- Open link (`port/src/redw/open_link_bar.h`, red_ui): Ctrl+L and the first item of the ⋮
+  menu, one marked line in `main_window.cpp`. A bar over the top of the page (the app has no
+  address bar) takes a YouTube link or a bare video id; anything else gets a hint, not a search.
+- Watch list hover card: its own tip window beside the list (QToolTip places itself under the
+  cursor and cannot be moved). Length and upload date come from the video's watch page, read
+  once when it is added (`watchPageDetails`), kept in the JSON and never refreshed; a page
+  without them is retried at the next start.
+- Watch list (`port/src/redw/watch_list.h`, `watch_list_panel.h`): the model and its JSON
+  file in red_web, the rail panel in red_ui. Hooks, one marked line each: the rail's spare
+  stretch between the mini player and Settings (`side_rail.cpp`), the link menu
+  (`web_view.cpp`), Shift+click, which Chromium sends as a user-initiated "new window"
+  (`web_page.cpp`), and the main view's URL and open (`main_window.cpp`). One list for every
+  profile: `watchlist.json` sits in the default profile's data folder (portable:
+  `data\app`), pictures in `watchlist-pictures`; windows on other profiles follow the file.
+  Titles come from YouTube's oEmbed endpoint, pictures from i.ytimg.com.
+- Two-GPU laptops: Qt's Direct3D 11 renderer takes the first DXGI adapter (usually the
+  integrated GPU), and Qt WebEngine passes Chromium that adapter (`--use-adapter-luid`) only
+  for Qt Quick on D3D11, not for a widgets app. On an Iris Xe + RTX laptop, video pages then
+  flicker while the mouse moves over the unfocused window. `port/src/redw/graphics_adapter.cpp`
+  pins both (`QT_D3D_ADAPTER_INDEX` and `--use-adapter-luid=<high>,<low>`, decimal) to the
+  high-performance adapter, or to the one chosen in Settings ("Graphics chip", key
+  `advanced/graphicsAdapter`). Measured: 0 flickers on the RTX, about 40 in 500 frames on the
+  Iris Xe even with both pinned to it.
 - Crash reports go to `<cache>\last-crash.txt` (read and removed by the next start, shown in
   Diagnostics and bug reports) and `<cache>\last-crash.dmp`.
 - `port/platform` (not `port/`) is on red_platform's include path: `port/VERSION` would shadow

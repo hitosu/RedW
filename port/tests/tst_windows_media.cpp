@@ -12,12 +12,18 @@
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Media.Control.h>
+#include <winrt/Windows.Storage.Streams.h>
 
 #include "platform/mpris_service.h"
 
 #include <QCoreApplication>
 #include <QSignalSpy>
+#include <QFile>
+#include <QImage>
+#include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
+#include <QUrl>
 #include <QtEnvironmentVariables>
 
 #include <future>
@@ -34,6 +40,7 @@ class TestWindowsMedia : public QObject
 
 private Q_SLOTS:
     void sessionShowsAndControlsPlayback();
+    void undecodableArtworkFallsBackToJpeg();
 };
 
 namespace {
@@ -46,6 +53,7 @@ struct Seen
     bool pauseEnabled = false;
     bool nextEnabled = false;
     double endSeconds = 0;
+    quint64 thumbnailBytes = 0;
 };
 
 // Blocking WinRT calls (.get()) are not allowed on the GUI thread's single-threaded
@@ -102,6 +110,7 @@ std::optional<wmc::GlobalSystemMediaTransportControlsSession> findSession(const 
 
 void TestWindowsMedia::sessionShowsAndControlsPlayback()
 {
+    QStandardPaths::setTestModeEnabled(true); // lets the service read the local test picture
     auto service = red::platform::MprisService::create(u"Red"_s, u"red"_s);
     if (!service->isRegistered() && qEnvironmentVariableIsSet("CI")) {
         QSKIP("no media controls on this CI machine (Windows Server without Media Foundation)");
@@ -118,11 +127,19 @@ void TestWindowsMedia::sessionShowsAndControlsPlayback()
     state.duration = 120;
     state.position = 30;
     state.canGoNext = true;
+    QTemporaryDir artDir;
+    QVERIFY(artDir.isValid());
+    QImage art(96, 54, QImage::Format_RGB32);
+    art.fill(Qt::red);
+    const QString artPath = artDir.filePath(u"art.png"_s);
+    QVERIFY(art.save(artPath));
+    state.artwork = QUrl::fromLocalFile(artPath).toString();
     service->setMediaState(state);
 
     const std::wstring wanted = title.toStdWString();
     Seen seen;
-    for (int attempt = 0; attempt < 50 && !seen.found; ++attempt) {
+    // The thumbnail is downloaded after the rest shows: wait for both.
+    for (int attempt = 0; attempt < 50 && (!seen.found || seen.thumbnailBytes == 0); ++attempt) {
         const auto result = inWorker([wanted] {
             Seen s;
             if (const auto session = findSession(wanted)) {
@@ -133,12 +150,15 @@ void TestWindowsMedia::sessionShowsAndControlsPlayback()
                 s.pauseEnabled = info.Controls().IsPauseEnabled();
                 s.nextEnabled = info.Controls().IsNextEnabled();
                 s.endSeconds = std::chrono::duration<double>(session->GetTimelineProperties().EndTime()).count();
+                if (const auto thumbnail = session->TryGetMediaPropertiesAsync().get().Thumbnail()) {
+                    s.thumbnailBytes = thumbnail.OpenReadAsync().get().Size();
+                }
             }
             return s;
         });
         REQUIRE_WORKER(result);
         seen = *result;
-        if (!seen.found) {
+        if (!seen.found || seen.thumbnailBytes == 0) {
             QTest::qWait(200);
         }
     }
@@ -151,6 +171,7 @@ void TestWindowsMedia::sessionShowsAndControlsPlayback()
     QVERIFY(seen.pauseEnabled);
     QVERIFY(seen.nextEnabled);
     QCOMPARE(qRound(seen.endSeconds), 120);
+    QVERIFY2(seen.thumbnailBytes > 0, "the session has no thumbnail");
 
     const auto paused = inWorker([wanted] {
         const auto session = findSession(wanted);
@@ -182,6 +203,59 @@ void TestWindowsMedia::sessionShowsAndControlsPlayback()
         }
     }
     QVERIFY(gone);
+}
+
+// YouTube's artwork is WebP, which RedW cannot decode: the service fetches the video's
+// JPEG thumbnail from i.ytimg.com instead (needs the network; REDW_TEST_OFFLINE skips).
+void TestWindowsMedia::undecodableArtworkFallsBackToJpeg()
+{
+    if (qEnvironmentVariableIsSet("REDW_TEST_OFFLINE")) {
+        QSKIP("REDW_TEST_OFFLINE is set");
+    }
+    QStandardPaths::setTestModeEnabled(true);
+    auto service = red::platform::MprisService::create(u"Red"_s, u"red"_s);
+    if (!service->isRegistered()) {
+        QSKIP("no media controls here");
+    }
+    QTemporaryDir artDir;
+    QVERIFY(artDir.isValid());
+    const QString artPath = artDir.filePath(u"art.webp"_s);
+    {
+        QFile file(artPath);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("RIFF\0\0\0\0WEBPVP8 not really a picture");
+    }
+    const QString title = u"RedW artwork test %1"_s.arg(QCoreApplication::applicationPid());
+    red::core::MediaState state;
+    state.playback = red::core::MediaState::Playback::Playing;
+    state.videoId = u"jNQXAC9IVRw"_s; // "Me at the zoo": its thumbnail will not go away
+    state.title = title;
+    state.artist = u"RedW channel"_s;
+    state.duration = 19;
+    state.artwork = QUrl::fromLocalFile(artPath).toString();
+    service->setMediaState(state);
+
+    const std::wstring wanted = title.toStdWString();
+    quint64 bytes = 0;
+    for (int attempt = 0; attempt < 75 && bytes == 0; ++attempt) {
+        const auto result = inWorker([wanted]() -> quint64 {
+            if (const auto session = findSession(wanted)) {
+                if (const auto thumbnail = session->TryGetMediaPropertiesAsync().get().Thumbnail()) {
+                    return thumbnail.OpenReadAsync().get().Size();
+                }
+            }
+            return 0;
+        });
+        REQUIRE_WORKER(result);
+        bytes = *result;
+        if (bytes == 0) {
+            QTest::qWait(200);
+        }
+    }
+    if (bytes == 0 && qEnvironmentVariableIsSet("CI")) {
+        QSKIP("no thumbnail on CI (no network to i.ytimg.com?)");
+    }
+    QVERIFY2(bytes > 0, "the session got no thumbnail from the JPEG fallback");
 }
 
 QTEST_MAIN(TestWindowsMedia)

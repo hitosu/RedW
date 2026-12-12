@@ -14,6 +14,7 @@
 #include "web/user_agent.h"
 #include "web/web_page.h"
 #include "web/web_profile.h"
+#include "redw/watch_list.h" // RedW-port: the watch list
 
 #include <QAction>
 #include <QChildEvent>
@@ -602,6 +603,7 @@ void WebView::contextMenuEvent(QContextMenuEvent* event)
         menu->addAction(pageAction(QWebEnginePage::CopyLinkToClipboard));
         QAction* external = menu->addAction(tr("Open link in browser"));
         connect(external, &QAction::triggered, this, [link] { platform::openUrl(link.toString()); });
+        redw::addWatchListActions(menu, link); // RedW-port: the watch list
         menu->addSeparator();
     }
     if (editable) {

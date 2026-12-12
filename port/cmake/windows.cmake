@@ -25,7 +25,10 @@ target_sources(red_platform PRIVATE
 # port/platform, not port/: port/VERSION would shadow <version> on a case-insensitive disk.
 target_include_directories(red_platform PRIVATE "${REDW_PORT_DIR}/platform")
 # Libraries the backends above need.
-target_link_libraries(red_platform PRIVATE shell32 ole32 windowsapp dbghelp)
+target_link_libraries(red_platform PRIVATE shell32 ole32 windowsapp dbghelp shcore shlwapi)
+# The media controls download the thumbnail themselves (mpris_service_win.cpp).
+find_package(Qt6 REQUIRED COMPONENTS Network)
+target_link_libraries(red_platform PRIVATE Qt6::Network)
 
 # Qt Test reads BLACKLIST from the test binary's directory: known Windows-only
 # fixture failures (see the file for each reason).

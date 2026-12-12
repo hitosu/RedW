@@ -20,6 +20,7 @@ class QRadioButton;
 class QSpinBox;
 class QStackedWidget;
 class QTabWidget;
+class QTimer;
 class QTreeWidget;
 
 namespace red::core {
@@ -170,6 +171,12 @@ private:
     QLabel* m_folderLabel = nullptr;
     QLabel* m_preview = nullptr;
     QPushButton* m_download = nullptr;
+    // RedW-port: a spinner on the Download button while the video is looked up (that
+    // takes up to half a minute on Windows).
+    void updateBusy();
+    void paintSpinner();
+    QTimer* m_spinTimer = nullptr;
+    int m_spinAngle = 0;
 };
 
 } // namespace red::ui

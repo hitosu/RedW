@@ -15,10 +15,6 @@ windows
 [persistsAndInterruptsOnLoad]
 windows
 
-# tst_log_sink: "/proc/definitely/not/writable" is writable on Windows (C:\proc\...).
-[unwritablePathIsIgnored]
-windows
-
 # tst_netscape_cookies: Windows has no group/other permission bits; QFile::permissions()
 # reports them set. The temp file lives in the per-user %TEMP%, private by its ACL.
 [writesPrivateTempFile]

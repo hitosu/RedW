@@ -5,6 +5,7 @@
 #include "ui/icons.h"
 #include "ui/rail_button.h"
 #include "ui/red_style.h"
+#include "redw/watch_list_panel.h" // RedW-port: the watch list (port/src/redw/watch_list.h)
 
 #include <QAction>
 #include <QApplication>
@@ -166,7 +167,7 @@ void SideRail::setupUi()
     m_miniPlayer = makeButton(m_actions.miniPlayer, u"miniplayer"_s);
     layout->addWidget(m_miniPlayer, 0, Qt::AlignHCenter);
 
-    layout->addStretch(1);
+    layout->addWidget(redw::createWatchListPanel(m_theme, content), 1); // RedW-port: the watch list
 
     m_settings = makeButton(m_actions.settings, u"settings"_s);
     layout->addWidget(m_settings, 0, Qt::AlignHCenter);

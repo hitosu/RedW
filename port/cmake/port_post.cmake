@@ -46,7 +46,12 @@ target_sources(red_core PRIVATE
 # without an #include edit.
 target_sources(red_core PRIVATE
     "${REDW_PORT_DIR}/src/redw/paths.h"
-    "${REDW_PORT_DIR}/src/redw/paths.cpp")
+    "${REDW_PORT_DIR}/src/redw/paths.cpp"
+    "${REDW_PORT_DIR}/src/redw/graphics_adapter.h"
+    "${REDW_PORT_DIR}/src/redw/graphics_adapter.cpp")
+if(WIN32)
+    target_link_libraries(red_core PRIVATE dxgi)
+endif()
 target_include_directories(red_core PUBLIC "${REDW_PORT_DIR}/src")
 if(MSVC)
     target_compile_options(red_core PUBLIC "/FIredw/paths.h")
@@ -63,6 +68,17 @@ target_sources(red_services PRIVATE
 target_sources(red_ui PRIVATE
     "${REDW_PORT_DIR}/src/redw/update_components_dialog.h"
     "${REDW_PORT_DIR}/src/redw/update_components_dialog.cpp")
+
+# --- Watch list (port/src/redw/watch_list.h) -----------------------------------
+# The list in red_web (the link menu and Shift+click hook in there), its rail panel in red_ui.
+target_sources(red_web PRIVATE
+    "${REDW_PORT_DIR}/src/redw/watch_list.h"
+    "${REDW_PORT_DIR}/src/redw/watch_list.cpp")
+target_sources(red_ui PRIVATE
+    "${REDW_PORT_DIR}/src/redw/watch_list_panel.h"
+    "${REDW_PORT_DIR}/src/redw/watch_list_panel.cpp"
+    "${REDW_PORT_DIR}/src/redw/open_link_bar.h"
+    "${REDW_PORT_DIR}/src/redw/open_link_bar.cpp")
 
 # --- Encrypted cookie store (port/src/redw/secure_cookies.h) --------------------
 # src/web/web_profile.cpp switches the profile to it with two marked lines.
@@ -82,6 +98,10 @@ function(redw_add_port_tests)
         set_tests_properties(tst_component_updater PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
         red_add_test(tst_secure_cookies "${REDW_PORT_DIR}/tests/tst_secure_cookies.cpp" red_web)
         set_tests_properties(tst_secure_cookies PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        red_add_test(tst_open_link "${REDW_PORT_DIR}/tests/tst_open_link.cpp" red_ui)
+        set_tests_properties(tst_open_link PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        red_add_test(tst_watch_list "${REDW_PORT_DIR}/tests/tst_watch_list.cpp" red_web)
+        set_tests_properties(tst_watch_list PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
         red_add_test(tst_secure_cookie_store "${REDW_PORT_DIR}/tests/tst_secure_cookie_store.cpp" red_web GUI)
         if(WIN32)
             red_add_test(tst_windows_platform "${REDW_PORT_DIR}/tests/tst_windows_platform.cpp" red_platform)

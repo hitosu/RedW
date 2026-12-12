@@ -81,6 +81,9 @@ reports. Details are in [port/PORT.md](port/PORT.md#status-and-roadmap).
   is gone.
 - **More → Update components…** updates the download engine, its JavaScript runtime and the
   media converter in place, checksum-verified.
+- **Watch list** in the sidebar instead of a pile of tabs: Shift+click a video (or right-click,
+  *Add to watch list*) to keep it for later; click to watch, drag to reorder, × to remove.
+- **Open link** (Ctrl+L): paste a YouTube link copied from a browser and it opens in RedW.
 ## Screenshots
 
 <table>

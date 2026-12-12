@@ -24,7 +24,9 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QLocale>
+#include <QPainter>
 #include <QPushButton>
+#include <QTimer>
 #include <QRadioButton>
 #include <QSpinBox>
 #include <QStackedWidget>
@@ -938,6 +940,52 @@ void DownloadDialog::updatePreview()
     } else {
         m_download->setEnabled(!m_probing && !(state.info && state.info->isLive));
     }
+    if (m_probing) { // RedW-port: say what the disabled button waits for
+        m_download->setText(m_isPlaylist ? tr("Reading playlist…") : tr("Reading video info…"));
+    }
+    updateBusy();
+}
+
+// RedW-port: a turning arc on the Download button while the probe runs.
+void DownloadDialog::updateBusy()
+{
+    if (!m_probing) {
+        if (m_spinTimer != nullptr && m_spinTimer->isActive()) {
+            m_spinTimer->stop();
+            m_download->setIcon({});
+        }
+        return;
+    }
+    if (m_spinTimer == nullptr) {
+        m_spinTimer = new QTimer(this);
+        m_spinTimer->setInterval(60);
+        connect(m_spinTimer, &QTimer::timeout, this, &DownloadDialog::paintSpinner);
+    }
+    if (!m_spinTimer->isActive()) {
+        m_spinTimer->start();
+        paintSpinner();
+    }
+}
+
+void DownloadDialog::paintSpinner()
+{
+    m_spinAngle = (m_spinAngle + 30) % 360;
+    const qreal dpr = devicePixelRatioF();
+    const int side = 16;
+    QPixmap pixmap(QSize(side, side) * dpr);
+    pixmap.setDevicePixelRatio(dpr);
+    pixmap.fill(Qt::transparent);
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing);
+    QPen pen(Tokens::forScheme(m_theme.isDark()).muted, 2.0);
+    pen.setCapStyle(Qt::RoundCap);
+    painter.setPen(pen);
+    painter.drawArc(QRectF(2, 2, side - 4, side - 4), -m_spinAngle * 16, 270 * 16);
+    painter.end();
+    QIcon icon;
+    icon.addPixmap(pixmap, QIcon::Normal);
+    icon.addPixmap(pixmap, QIcon::Disabled);
+    m_download->setIcon(icon);
 }
 
 void DownloadDialog::updateStreamSummary()

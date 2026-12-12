@@ -13,7 +13,11 @@ r"""Fetches the runtime tools the portable build ships, into <out>/engine and <o
 The layout matches what Red's EngineManager installs into <AppData>/engine, so the
 app treats the bundled copies as its own (and updates them in place).
 
-    python fetch-deps.py --out C:\dev\RedW\deps
+    python fetch-deps.py --out C:\dev\RedW\deps [--refresh] [--max-age-hours 24]
+
+A local rebuild reuses <out> as it is when every file is there and the last check is
+younger than --max-age-hours (default 24): no network, no GitHub API calls (60 an hour
+without a token). --refresh, REDW_DEPS_REFRESH=1 or CI (env CI) always check and fetch.
 """
 import argparse
 import hashlib
@@ -22,6 +26,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.request
 import zipfile
 
@@ -120,15 +125,52 @@ def ffmpeg(engine, lic):
     print("ffmpeg", name)
 
 
+STAMP = "fetched.stamp"
+REQUIRED = ("yt-dlp.exe", "yt-dlp.version", "qjs.exe", "qjs.version",
+            "ffmpeg.exe", "ffprobe.exe", "ffmpeg.version")
+
+
+def fresh(out, engine, max_age_hours):
+    """The age in hours of a complete earlier fetch, or None when a fetch is needed."""
+    try:
+        with open(os.path.join(out, STAMP), encoding="ascii") as f:
+            checked = float(f.read().strip())
+    except (OSError, ValueError):
+        return None
+    if not all(os.path.isfile(os.path.join(engine, name)) for name in REQUIRED):
+        return None
+    age = (time.time() - checked) / 3600
+    return age if 0 <= age < max_age_hours else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
+    ap.add_argument("--refresh", action="store_true", help="check for new releases now")
+    ap.add_argument("--max-age-hours", type=float, default=24.0)
     args = ap.parse_args()
     engine = os.path.join(args.out, "engine")
     lic = os.path.join(args.out, "licenses")
+    refresh = args.refresh or os.environ.get("REDW_DEPS_REFRESH") == "1" or bool(os.environ.get("CI"))
+    if not refresh:
+        age = fresh(args.out, engine, args.max_age_hours)
+        if age is not None:
+            versions = []
+            for name in ("yt-dlp.version", "qjs.version", "ffmpeg.version"):
+                with open(os.path.join(engine, name), encoding="utf-8") as f:
+                    versions.append(f.read().strip())
+            print(f"fetch-deps: reusing {args.out} (checked {age:.1f} h ago: {', '.join(versions)}); "
+                  "--refresh or REDW_DEPS_REFRESH=1 to check now")
+            return
+    # A stale stamp must not survive a failed fetch.
+    try:
+        os.remove(os.path.join(args.out, STAMP))
+    except OSError:
+        pass
     ytdlp(engine, lic)
     quickjs(engine, lic)
     ffmpeg(engine, lic)
+    write(os.path.join(args.out, STAMP), f"{time.time():.0f}\n".encode())
 
 
 if __name__ == "__main__":

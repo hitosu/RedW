@@ -61,7 +61,14 @@ private Q_SLOTS:
 
     void unwritablePathIsIgnored()
     {
-        LogSink::setLogFile(u"/proc/definitely/not/writable/red.log"_s);
+        // RedW-port: a regular file standing where the folder should be is unwritable on every
+        // system ("/proc/..." is a writable C:\proc on Windows, and the test filled it).
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile blocker(dir.filePath(u"blocker"_s));
+        QVERIFY(blocker.open(QIODevice::WriteOnly));
+        blocker.close();
+        LogSink::setLogFile(dir.filePath(u"blocker/red.log"_s));
         QVERIFY(LogSink::logFilePath().isEmpty());
         qCInfo(lcTest) << "still fine";
     }

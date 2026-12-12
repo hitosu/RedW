@@ -4,6 +4,7 @@
 #include "core/downloads/engine_spec.h"
 #include "core/settings/settings.h"
 #include "core/theme/theme_service.h"
+#include "redw/graphics_adapter.h" // RedW-port
 #include "ui/icons.h"
 #include "ui/message_sheet.h"
 #include "ui/red_style.h"
@@ -659,6 +660,24 @@ QWidget* SettingsDialog::buildAdvanced()
     f->addRow(QString(), mutedLabel(tr("Automatic falls back to software rendering by itself if the GPU "
                                        "crashes twice. Takes effect after a restart."),
                                     graphics));
+    // RedW-port: the graphics chip, on machines with two (port/src/redw/graphics_adapter.h).
+    if (const QList<redw::GraphicsAdapter> adapters = redw::graphicsAdapters(); adapters.size() > 1) {
+        auto* chip = new QComboBox(graphics);
+        chip->addItem(tr("Automatic (the high-performance chip)"), QString());
+        for (const redw::GraphicsAdapter& adapter : adapters) {
+            chip->addItem(adapter.highPerformance ? tr("%1 (high performance)").arg(adapter.name) : adapter.name,
+                          adapter.name);
+        }
+        chip->setCurrentIndex(std::max(0, chip->findData(redw::graphicsAdapterChoice())));
+        connect(chip, &QComboBox::currentIndexChanged, this,
+                [chip](int) { redw::setGraphicsAdapterChoice(chip->currentData().toString()); });
+        f->addRow(tr("Graphics chip"), chip);
+        f->addRow(QString(),
+                  mutedLabel(tr("The chip that draws pages and video. Automatic picks the high-performance one; "
+                                "on some laptops the other chip makes video pages flicker. Takes effect after "
+                                "a restart."),
+                             graphics));
+    }
 
     auto* identity = new QWidget(this);
     auto* i = form(identity);

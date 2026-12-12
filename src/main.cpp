@@ -8,6 +8,7 @@
 #include "core/settings/settings_keys.h"
 #include "platform/crash_handler.h"
 #include "platform/gpu_stderr_watch.h"
+#include "redw/graphics_adapter.h" // RedW-port
 #include "ui/main_window.h"
 
 #include <QApplication>
@@ -118,6 +119,12 @@ int main(int argc, char* argv[])
 {
     redw::preparePortable(); // RedW-port: portable mode (port/src/redw/paths.h)
     red::core::LogSink::install();
+    // RedW-port: two-GPU laptops: Qt and the web engine on one GPU (port/src/redw/graphics_adapter.h)
+    redw::applyGraphicsAdapter(QSettings(QSettings::defaultFormat(), QSettings::UserScope,
+                                         QString::fromLatin1(red::app::version::kOrganizationName),
+                                         QString::fromLatin1(red::app::version::kApplicationName))
+                                   .value(QLatin1String(redw::kGraphicsAdapterKey))
+                                   .toString());
     applyInterfaceScaleEnv();
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
 
